@@ -126,22 +126,32 @@ try { await document.fonts.load('800 40px Archivo'); } catch(e){}
 const Q = new URLSearchParams(location.search);
 const EMBED = Q.has('embed');
 const TESTMODE = Q.get('test')==='1'; // early stop stays available inside Qualtrics while testing
-const AUTOTEST = location.hash==='#autotest'; // scripted test route, for checking the measurements
+const AUTOTEST = location.hash==='#autotest';
+const HASH = location.hash.slice(1);
+const MODE = Q.get('mode') || (HASH==='practice' ? 'practice' : HASH.startsWith('still-') ? 'still' : 'walk');
+const PRACTICE = MODE==='practice', STILL = MODE==='still';
+const STILL_INST = Q.get('inst') || (HASH.startsWith('still-') ? HASH.slice(6) : 'X_orig'); // scripted test route, for checking the measurements
 const CONDS = {X_orig:'X original', X_red:'X redesign', Y_orig:'Y original', Y_red:'Y redesign', none:'Empty'};
 const cfg = {left:Q.get('left')||'X_orig', right:Q.get('right')||'Y_red', t:+Q.get('t')||120, task:Q.get('task')||'free',
   drop:+Q.get('drop')||30, bX:Q.get('brandX')||'BRAND X', bY:Q.get('brandY')||'BRAND Y', q:Q.get('q')==='low'?'low':'high'};
+if (PRACTICE){ cfg.left=cfg.right='none'; cfg.t=+Q.get('t')||60; }
+if (STILL){ cfg.left='none'; cfg.right=STILL_INST; }
 for (const s of ['sLeft','sRight']) $(s).innerHTML = Object.entries(CONDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 $('sLeft').value = cfg.left; $('sRight').value = cfg.right; $('sQ').value = cfg.q;
+if (PRACTICE && !EMBED) $('research').remove();
 if (EMBED) { $('research').remove(); $('endText').textContent='Thank you. Click the arrow below the window to continue.'; } else $('endText').textContent = 'Below is what the prototype measured during your walk.';
-function readPanel(){ if (EMBED) return;
+function readPanel(){ if (EMBED||PRACTICE||STILL||!$('research')) return;
   cfg.left=$('sLeft').value; cfg.right=$('sRight').value; cfg.t=+$('sDur').value; cfg.task=$('sTask').value; cfg.q=$('sQ').value;
   cfg.bX=$('sBX').value.trim()||'BRAND X'; cfg.bY=$('sBY').value.trim()||'BRAND Y'; }
 const TASKS = {free:'Walk around the festival area and look around freely, as you would at a real festival.',
   bar:'Find the bar. Take your time and look around on the way, as you would at a real festival.'};
 function syncTexts(){ $('taskText').textContent = TASKS[cfg.task]||TASKS.free;
-  $('durText').textContent = cfg.t%60 ? cfg.t+' seconds' : (cfg.t/60)+(cfg.t===60?' minute':' minutes'); }
+  if (PRACTICE){ document.querySelector('#start h1').textContent='Practice walking'; $('taskText').textContent='Walk to the three glowing posts. This is only practice: take your time to get used to the keys and the mouse.'; }
+  if ($('durText')) $('durText').textContent = cfg.t%60 ? cfg.t+' seconds' : (cfg.t/60)+(cfg.t===60?' minute':' minutes'); }
 syncTexts();
-if (!EMBED) for (const id of ['sDur','sTask']) $(id).addEventListener('change', ()=>{ readPanel(); syncTexts(); });
+if (PRACTICE){ const ks=document.querySelectorAll('.keys > span'); ks[4].remove(); ks[5].remove();
+  $('durText').parentElement.textContent='The practice ends when you have reached all three posts, or after one minute.'; }
+if (!EMBED && $('research')) for (const id of ['sDur','sTask']) $(id).addEventListener('change', ()=>{ readPanel(); syncTexts(); });
 
 /* ---------- renderer, scene, glow ---------- */
 const canvas = $('world');
@@ -165,14 +175,16 @@ const glow = (c, k=1) => new THREE.MeshBasicMaterial({color:new THREE.Color(c).m
 const add = (geo,mat,x,y,z,parent=scene) => { const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); parent.add(m); return m; };
 const box = (w,h,d,mat,x,y,z,parent=scene) => add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,parent);
 const cyl = (r1,r2,h,mat,x,y,z,parent=scene,seg=12) => add(new THREE.CylinderGeometry(r1,r2,h,seg),mat,x,y,z,parent);
-function labelTex(text, bg='#11152e', fg='#ffffff', w=512, h=128){
+function labelTex(text, bg='#11152e', fg='#ffffff', w=512, h=128, blur=false){
   const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
   if (bg){ g.fillStyle=bg; g.fillRect(0,0,w,h); } g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
   let size=h*.56; g.font=`800 ${size}px Archivo, sans-serif`;
   while (g.measureText(text).width > w*.88 && size>10){ size-=2; g.font=`800 ${size}px Archivo, sans-serif`; }
-  g.fillText(text,w/2,h/2+3); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
-function sign(text,w,h,x,y,z,ry=0,bg,fg,parent=scene,k=.85){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-  new THREE.MeshBasicMaterial({map:labelTex(text,bg,fg),color:new THREE.Color(k,k,k),transparent:!bg}));
+  g.fillText(text,w/2,h/2+3);
+  if (blur){ const sm=document.createElement('canvas'); sm.width=Math.round(w/48); sm.height=Math.max(2,Math.round(h/48)); sm.getContext('2d').drawImage(c,0,0,sm.width,sm.height); g.clearRect(0,0,w,h); g.imageSmoothingEnabled=true; g.drawImage(sm,0,0,w,h); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; }
+function sign(text,w,h,x,y,z,ry=0,bg,fg,parent=scene,k=.85,blur=false){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+  new THREE.MeshBasicMaterial({map:labelTex(text,bg,fg,512,128,blur),color:new THREE.Color(k,k,k),transparent:!bg}));
   m.position.set(x,y,z); m.rotation.y=ry; parent.add(m); return m; }
 function noiseTex(base, spots, n, rep, size=256){ const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d');
   g.fillStyle=base; g.fillRect(0,0,size,size);
@@ -401,11 +413,11 @@ function buildInstallation(cond, pos, facing){
     for (const x of [-1.9,1.9]){ solid(box(.9,4.2,.9,grey,x,2.1,0,g));
       if (red) for (let k=0;k<5;k++) parts.strips.push(box(.05,.6,.92,glow(0x000000),x+(x<0?.47:-.47),.6+k*.8,0,g)); }
     box(4.7,.8,.9,grey,0,4.6,0,g);
-    sign(brand,3.2,.7,0,4.6,.46,0,'#11152e','#ffffff',g); sign(brand,3.2,.7,0,4.6,-.46,Math.PI,'#11152e','#ffffff',g);
+    sign(brand,3.2,.7,0,4.6,.46,0,'#11152e','#ffffff',g,.85,STILL); sign(brand,3.2,.7,0,4.6,-.46,Math.PI,'#11152e','#ffffff',g,.85,STILL);
     if (red){ parts.ring=new THREE.Mesh(new THREE.TorusGeometry(1.2,.09,8,40),glow(0x000000)); parts.ring.position.set(0,6.1,0); g.add(parts.ring); }
   } else {
     let y=0; for (const [w,h] of [[2.2,1.8],[1.7,1.6],[1.2,1.4]]){ parts.blocks.push(solid(box(w,h,w,grey,0,y+h/2,0,g))); y+=h; }
-    sign(brand,2,.55,0,1.1,1.12,0,'#11152e','#ffffff',g); sign(brand,2,.55,0,1.1,-1.12,Math.PI,'#11152e','#ffffff',g);
+    sign(brand,2,.55,0,1.1,1.12,0,'#11152e','#ffffff',g,.85,STILL); sign(brand,2,.55,0,1.1,-1.12,Math.PI,'#11152e','#ffffff',g,.85,STILL);
     if (red){ parts.panels=parts.blocks.map(b=>{ const w=b.geometry.parameters.width+.04, h=b.geometry.parameters.height; return box(w,.12,w,glow(0x000000),0,b.position.y+h/2-.06,0,g); });
       parts.crown=new THREE.Mesh(new THREE.OctahedronGeometry(.5),glow(0x000000)); parts.crown.position.set(0,5.4,0); g.add(parts.crown); }
   }
@@ -428,6 +440,15 @@ function buildInstallation(cond, pos, facing){
 /* finish static instancing */
 makeBars(bars,std(0xa8adb8,{metalness:.7,roughness:.35}));
 const bulbMesh=instances(new THREE.SphereGeometry(.07,6,4),new THREE.MeshBasicMaterial({color:0xffffff}),bulbs);
+const practiceTargets=[];
+if (PRACTICE){ const keep=new Set([sky,grass]);
+  for (const o of scene.children) if (!keep.has(o) && !o.isHemisphereLight && !o.isDirectionalLight) o.visible=false;
+  boxes.length=0; circles.length=0; occluders.length=0; scene.fog.density=.02;
+  for (const [x,z,n] of [[-8,22,1],[7,12,2],[-3,1,3]]){ const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,2.6,16),new THREE.MeshBasicMaterial({color:0x40c8ff})); post.position.y=1.3; g.add(post);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.5,40),new THREE.MeshBasicMaterial({color:0x40c8ff,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=.03; g.add(ring);
+    const lab=sign(String(n),.9,.9,0,3.2,0,0,'#11152e','#ffffff',g,1); lab.material.side=THREE.DoubleSide;
+    practiceTargets.push({x,z,post,ring,done:false}); } }
 
 /* ---------- player and controls ---------- */
 const player={x:0,z:33,yaw:0,pitch:0}; const EYE=1.65, SPEED=3.0, R=.35;
@@ -513,8 +534,8 @@ function setupWorld(){ if (built) return; built=true;
   for (const s of Object.values(inst)) s.blockers=occluders.filter(o=>!s.own.includes(o)); }
 function begin(){ readPanel(); syncTexts(); if (cfg.q==='low'){ useBloom=false; resize(); } setupWorld(); show('start',false);
   for (const id of ['timer','hudTask','cross']) $(id).hidden=false; if (!EMBED||TESTMODE) $('endBtn').hidden=false;
-  $('hudTask').textContent=cfg.task==='bar'?'Task: find the bar':'Explore the festival';
-  startAudio(); running=true; goFull(); lockPointer(); last=performance.now(); }
+  $('hudTask').textContent=PRACTICE?'Practice: walk to the glowing posts (0/3)':cfg.task==='bar'?'Task: find the bar':'Explore the festival';
+  if (!PRACTICE) startAudio(); running=true; goFull(); lockPointer(); last=performance.now(); }
 $('go').addEventListener('click',()=>{ if (AUTOTEST){ cfg.t=40; $('sDur').innerHTML='<option value="40">40 s</option>'; $('sTask').value='bar'; } begin(); });
 $('endBtn').addEventListener('click',endEarly);
 function endEarly(){ if (!running||done) return; endedEarly=true; if (paused){ paused=false; show('pause',false); } finish(); }
@@ -531,6 +552,11 @@ $('resume').addEventListener('click',resume); $('pause').addEventListener('click
 const r1=v=>v==null||!isFinite(v)?'':Math.round(v*10)/10;
 function finish(){ if (done) return; done=true; running=false; clearInterval(schedTimer); if(ac) ac.close(); if(document.pointerLockElement) document.exitPointerLock(); exitFull();
   for (const id of ['timer','hudTask','cross','hint','endBtn']) $(id).hidden=true;
+  if (PRACTICE){ const n=practiceTargets.filter(p=>p.done).length;
+    const po={source:'roxxi-walk',practice:1,done:n===3?1:0,targets:n,elapsed_s:r1(elapsed),drag_mode:dragMode?1:0,fps:r1(fpsAvg)};
+    try { if (parent!==window) parent.postMessage(po,'*'); } catch(e){}
+    $('endTitle').textContent='Practice done'; $('endText').textContent=EMBED?'Click the arrow below the window to continue to the festival.':`You reached ${n} of 3 posts in ${r1(elapsed)} seconds.`;
+    $('results').innerHTML=''; show('end',true); return; }
   const out={source:'roxxi-walk',version:2,left:cfg.left,right:cfg.right,task:cfg.task,duration:cfg.t,elapsed_s:r1(elapsed),ended_early:endedEarly?1:0,
     task_found:taskFound?1:0,t_task:r1(tTask),walked_m:r1(walked),pauses,photos_total:photos,drag_mode:dragMode?1:0,
     quality:cfg.q,quality_lowered:qualityLowered,fps:r1(fpsAvg),path:path.join(';')};
@@ -575,13 +601,15 @@ function frame(now){ requestAnimationFrame(frame); const rawDt=(now-last)/1000, 
     else { const [x,z]=collide(player.x,player.z); player.x=x; player.z=z; }
     for (const s of Object.values(inst)){ const dd=Math.max(0,Math.hypot(player.x-s.pos.x,player.z-s.pos.z)-2.6);
       s.minDist=Math.min(s.minDist,dd); s.isNear=dd<=NEAR; if(s.isNear){ s.near+=dt; if(s.tApproach==null) s.tApproach=elapsed; } }
-    if (!taskFound && player.x>21.5 && Math.abs(player.z+13)<5.5){ taskFound=true; tTask=elapsed; if(cfg.task==='bar') $('hudTask').textContent='You found the bar. Keep exploring until the time is up.'; }
+    if (PRACTICE) for (const pt of practiceTargets) if (!pt.done && Math.hypot(player.x-pt.x,player.z-pt.z)<1.8){ pt.done=true; pt.post.material.color.set(0x7cff6b); pt.ring.material.color.set(0x7cff6b);
+      const n=practiceTargets.filter(p=>p.done).length; $('hudTask').textContent=`Practice: walk to the glowing posts (${n}/3)`; if (n===3) setTimeout(finish,900); }
+    if (!PRACTICE && !taskFound && player.x>21.5 && Math.abs(player.z+13)<5.5){ taskFound=true; tTask=elapsed; if(cfg.task==='bar') $('hudTask').textContent='You found the bar. Keep exploring until the time is up.'; }
     measureAcc+=dt; while(measureAcc>=STEP){ measureAcc-=STEP; measure(); }
     pathAcc+=dt; if(pathAcc>=.5){ pathAcc-=.5; path.push(`${elapsed.toFixed(1)},${player.x.toFixed(1)},${player.z.toFixed(1)},${Math.round(((player.yaw*180/Math.PI)%360+360)%360)}`); }
     const left=Math.max(0,cfg.t-elapsed); $('timer').textContent=`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`;
     if (elapsed>=cfg.t) finish();
   }
-  const t=(running||paused||done)?elapsed:now/1000, beat=t/SPB, dropped=(running||paused||done)&&t>=cfg.drop, pulse=Math.max(0,1-(beat%1)*2);
+  const t=STILL?cfg.drop+1.1:(running||paused||done)?elapsed:now/1000, beat=t/SPB, dropped=STILL||((running||paused||done)&&t>=cfg.drop), pulse=Math.max(0,1-(beat%1)*2);
   if (dropped&&!wasDropped){ wasDropped=true; launchConfetti(); }
   camera.position.set(player.x,EYE,player.z); camera.rotation.set(player.pitch,player.yaw,0); sky.position.copy(camera.position);
   drawLED(t,beat,dropped);
@@ -597,14 +625,19 @@ function frame(now){ requestAnimationFrame(frame); const rawDt=(now-last)/1000, 
   wheel.rotation.z=t*.05; wheel.children.forEach(c=>{ if (c.userData.a!=null) c.rotation.z=-wheel.rotation.z; });
   wheelBulbs.forEach((b,i)=>b.material.color.setHSL(((i/60)+t*.1)%1,.9,(Math.floor(t*4+i)%6===0)?.75:.5));
   flags.forEach(f=>{ f.rotation.y=Math.sin(t*1.3+f.userData.ph)*.35; });
-  updatePeople(t,beat,dropped);
+  if (P.legs) updatePeople(t,beat,dropped);
   for (const s of Object.values(inst)) s.b.update(t,beat,!!s.isNear,dropped);
   if (ac&&active){ const ds=Math.hypot(player.x,player.z+35), dc=Math.hypot(player.x,player.z+21);
     musicGain.gain.setTargetAtTime(.3+.7*Math.max(0,1-ds/65),ac.currentTime,.2); crowdGain.gain.setTargetAtTime(.03+.12*Math.max(0,1-dc/30),ac.currentTime,.3); }
   if (useBloom&&composer) composer.render(); else renderer.render(scene,camera); }
-buildPeople(240); makePeopleMeshes();
+if (!PRACTICE){ buildPeople(240); makePeopleMeshes(); }
 requestAnimationFrame(frame);
 $('loading').remove(); $('go').disabled=false;
+if (STILL){ show('start',false); setupWorld(); wasDropped=true;
+  player.x=2.6; player.z=1.4; const tx=9, tz=-2; player.yaw=Math.atan2(-(tx-player.x),-(tz-player.z)); player.pitch=Math.atan2(2.3-EYE,Math.hypot(tx-player.x,tz-player.z));
+  const b=document.createElement('button'); b.textContent='Save image'; b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:5'; document.body.appendChild(b);
+  b.addEventListener('click',()=>{ if (useBloom&&composer) composer.render(); else renderer.render(scene,camera);
+    const a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',.9); a.download=`still_${STILL_INST}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }); }
 window.__walk={cfg,inst,player,keys,get elapsed(){return elapsed}};
 }
 </script>
