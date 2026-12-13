@@ -139,7 +139,7 @@ try {
   ({MeshoptDecoder} = await import('three/addons/libs/meshopt_decoder.module.js'));
 } catch (e) { fail('The 3D library could not be loaded. Check your internet connection and reload.'); throw e; }
 /* ---------- festival files (in the same folder), with real download progress ---------- */
-const ASSET_FILES = {sky:['assets/sky_night.jpg',181375], env:['assets/env_night.png',75013], ground:['assets/ground_light.png',616151], g_mask:['assets/g_mask.png',883665], g_rough:['assets/g_rough.jpg',372800], g_grass_a:['assets/g_grass_a.jpg',326534], g_grass_n:['assets/g_grass_n.jpg',1069136], g_mud_a:['assets/g_mud_a.jpg',194286], g_mud_n:['assets/g_mud_n.jpg',740270], g_grav_a:['assets/g_grav_a.jpg',467875], g_grav_n:['assets/g_grav_n.jpg',636984], p_wood_a:['assets/p_wood_a.jpg',80137], p_wood_n:['assets/p_wood_n.jpg',22518], p_wood_r:['assets/p_wood_r.jpg',61998], p_osb_a:['assets/p_osb_a.jpg',93923], p_osb_n:['assets/p_osb_n.jpg',26213], p_osb_r:['assets/p_osb_r.jpg',67678], p_metal_a:['assets/p_metal_a.jpg',21061], p_metal_n:['assets/p_metal_n.jpg',17047], p_metal_r:['assets/p_metal_r.jpg',15806], p_bark_a:['assets/p_bark_a.jpg',89239], p_bark_n:['assets/p_bark_n.jpg',231087], p_bark_r:['assets/p_bark_r.jpg',53607], p_fab_n:['assets/p_fab_n.jpg',28908], p_fab_r:['assets/p_fab_r.jpg',58596], music:['assets/music.mp3',4001167], beatmap:['assets/beatmap.json',13529], crowd:['assets/crowd.json',1723967], sfx_murmur_a:['assets/sfx_murmur_a.mp3',312887], sfx_murmur_b:['assets/sfx_murmur_b.mp3',246745], sfx_bar:['assets/sfx_bar.mp3',348936], sfx_sizzle:['assets/sfx_sizzle.mp3',156779], sfx_cheer:['assets/sfx_cheer.mp3',123238], sfx_steps:['assets/sfx_steps.mp3',116028]};
+const ASSET_FILES = {sky:['assets/sky_night.jpg',181375], env:['assets/env_night.png',75013], ground:['assets/ground_light.png',616151], g_mask:['assets/g_mask.png',900201], g_rough:['assets/g_rough.jpg',372800], g_grass_a:['assets/g_grass_a.jpg',326534], g_grass_n:['assets/g_grass_n.jpg',1069136], g_mud_a:['assets/g_mud_a.jpg',194286], g_mud_n:['assets/g_mud_n.jpg',740270], g_grav_a:['assets/g_grav_a.jpg',467875], g_grav_n:['assets/g_grav_n.jpg',636984], p_wood_a:['assets/p_wood_a.jpg',80137], p_wood_n:['assets/p_wood_n.jpg',22518], p_wood_r:['assets/p_wood_r.jpg',61998], p_osb_a:['assets/p_osb_a.jpg',93923], p_osb_n:['assets/p_osb_n.jpg',26213], p_osb_r:['assets/p_osb_r.jpg',67678], p_metal_a:['assets/p_metal_a.jpg',21061], p_metal_n:['assets/p_metal_n.jpg',17047], p_metal_r:['assets/p_metal_r.jpg',15806], p_bark_a:['assets/p_bark_a.jpg',89239], p_bark_n:['assets/p_bark_n.jpg',231087], p_bark_r:['assets/p_bark_r.jpg',53607], p_fab_n:['assets/p_fab_n.jpg',28908], p_fab_r:['assets/p_fab_r.jpg',58596], music:['assets/music.mp3',4001167], beatmap:['assets/beatmap.json',13529], crowd:['assets/crowd.json',1723967], sfx_murmur_a:['assets/sfx_murmur_a.mp3',312887], sfx_murmur_b:['assets/sfx_murmur_b.mp3',246745], sfx_bar:['assets/sfx_bar.mp3',348936], sfx_sizzle:['assets/sfx_sizzle.mp3',156779], sfx_cheer:['assets/sfx_cheer.mp3',123238], sfx_steps:['assets/sfx_steps.mp3',116028]};
 // brand venues (December 2026): X = Heineken, Y = Spa; original = old design, redesign = new design. Only the models this
 // page needs are downloaded: the two of the walk's conditions, the version of a still image, or (practice) the two heaviest
 // for the speed check.
@@ -686,7 +686,7 @@ const LAY={ slotX:29, slotZ:7.75,
   merchDZ:0, hay:[[-1,7.65,-9.05],[1,-7.15,3.45]] };                         // hay: side, shift of the bale cluster (x, z)
 // bigger festival (December 2026): brand venues, and how far the bar, toilets, merch, entrance and first aid moved
 const VEN={front:21, z:19};
-const VZONE={x0:21, x1:56.7, z0:-8.13, z1:46.13};   // ground area of the largest model on either side: kept free of people, cups and grass tufts
+const VZONE={x0:21, x1:51.35, z0:-4.06, z1:42.06};   // ground area of the largest model on either side: kept free of people, cups and grass tufts
 const inVenueZone=(x,z,m=.5)=>Math.abs(x)>VZONE.x0-m && Math.abs(x)<VZONE.x1+m && z>VZONE.z0-m && z<VZONE.z1+m;
 const MOVE={bar:[18.25,-2], merch:[7,26], entrance:[0,14], aid:[20,11]};
 const BAR_TABLES=[[39,-16.4],[33,-16.4],[36,-18.1]];                         // hay: side, shift of the bale cluster (x, z)
@@ -971,7 +971,7 @@ function venueEnv(){ if (VENUE_ENV) return VENUE_ENV;
   for (const [x, z, ry] of [[0,-9,0],[0,9,0],[-9,0,Math.PI/2],[9,0,Math.PI/2]]) panel(18, 5, 0xffc796, 1.6, x, 2.5, z, ry);
   panel(20, 20, 0x2a2018, .5, 0, -.5, 0, 0, -Math.PI/2);
   const pm = new THREE.PMREMGenerator(renderer); VENUE_ENV = pm.fromScene(s, .02).texture; pm.dispose(); return VENUE_ENV; }
-const VENUE_ENV_K = 0.55;   // how strongly that soft light shows on the models
+const VENUE_ENV_K = 0.45;   // how strongly that soft light shows on the models (lowered 13 Dec: the venues were brighter than the festival)
 
 // geometry helpers: plain float attributes (the compressed models store some attributes as small integers), then merge
 function floatGeo(g, m){ const out = new THREE.BufferGeometry();
@@ -988,52 +988,137 @@ function mergeIdx(list){ let nv = 0, ni = 0; for (const g of list){ nv += g.attr
   for (const g of list){ const n = g.attributes.position.count; if (g.index){ for (const v of g.index.array) I[o++] = v + base; } else for (let i = 0; i < n; i++) I[o++] = i + base; base += n; }
   out.setIndex(new THREE.BufferAttribute(I, 1)); return out; }
 
+// ---- textures for the models' plain-colour materials (13 Dec). The models have texture coordinates only on their signs, so
+// surfaces get world-space ("triplanar") textures, as the festival's own wood, metal and fabric do. Some are drawn here.
+function procTex(kind){ const N=256, [c,g]=cvs(N,N), R=mb({leaf:11,leafD:12,brick:13,plaster:14,reed:15,woodD:16}[kind]);
+  const [cn,gn]=cvs(N,N), H=new Float32Array(N*N);   // height for the normal map
+  const hset=(x,y,v)=>{ x=((x%N)+N)%N; y=((y%N)+N)%N; H[y*N+x]=Math.max(H[y*N+x],v); };
+  if (kind==='leaf' || kind==='leafD'){ g.fillStyle=kind==='leaf'?'#1d3518':'#8c8c8c'; g.fillRect(0,0,N,N);
+    for (let i=0;i<900;i++){ const x=R()*N, y=R()*N, a=R()*6.28, l=7+R()*9, w=l*.55;
+      const t=.45+R()*.55; g.fillStyle=kind==='leaf'?`rgb(${Math.round(40+50*t)},${Math.round(75+70*t)},${Math.round(30+35*t)})`:`rgb(${Math.round(195+60*t)},${Math.round(195+60*t)},${Math.round(195+60*t)})`;
+      for (const ox of [-N,0,N]) for (const oy of [-N,0,N]){ g.beginPath(); g.ellipse(x+ox,y+oy,l,w,a,0,7); g.fill(); }
+      for (let k=-l;k<=l;k++){ const px=Math.round(x+Math.cos(a)*k), py=Math.round(y+Math.sin(a)*k); hset(px,py,.6+.4*t); } } }
+  else if (kind==='brick'){ g.fillStyle='#c9c0b2'; g.fillRect(0,0,N,N); for (let i=0;i<N*N;i++) H[i]=.2;
+    for (let row=0;row<8;row++) for (let k=-1;k<4;k++){ const x0=k*64+(row%2?32:0)+2, y0=row*32+2, t=R();
+      g.fillStyle=`rgb(${Math.round(140+40*t)},${Math.round(62+22*t)},${Math.round(48+16*t)})`; g.fillRect(x0,y0,60,28);
+      for (let y=y0;y<y0+28;y++) for (let x=x0;x<x0+60;x++) hset(x,y,1); } }
+  else if (kind==='plaster'){ g.fillStyle='#f6f6f6'; g.fillRect(0,0,N,N); for (let i=0;i<5000;i++){ const x=R()*N, y=R()*N, v=232+R()*23; g.fillStyle=`rgb(${v|0},${v|0},${v|0})`; g.fillRect(x,y,2,2); hset(x|0,y|0,R()*.5); } }
+  else if (kind==='reed'){ for (let x=0;x<N;x+=2){ const t=R(); g.fillStyle=`rgb(${Math.round(180+50*t)},${Math.round(150+45*t)},${Math.round(90+40*t)})`; g.fillRect(x,0,2,N); for (let y=0;y<N;y++) hset(x,y,.4+.6*t); } }
+  else if (kind==='woodD'){ for (let x=0;x<N;x++){ const v=Math.round(242+11*Math.sin(x*.21+Math.sin(x*.05)*3)+6*(R()-.5)); g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(x,0,1,N); for (let y=0;y<N;y++) H[y*N+x]=v/255*.5; }   // soft grain, running up and down
+    for (let k=0;k<4;k++){ const x=Math.floor(R()*N); g.fillStyle='rgba(90,90,90,.25)'; g.fillRect(x,0,1,N); for (let y=0;y<N;y++) H[y*N+x]=0; } }
+  const im=gn.createImageData(N,N);
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++){ const hx=H[y*N+(x+1)%N]-H[y*N+(x+N-1)%N], hy=H[((y+1)%N)*N+x]-H[((y+N-1)%N)*N+x]; const nx=-hx*2, ny=-hy*2, nz=1, l=Math.hypot(nx,ny,nz);
+    const i=(y*N+x)*4; im.data[i]=(nx/l*.5+.5)*255; im.data[i+1]=(ny/l*.5+.5)*255; im.data[i+2]=(nz/l*.5+.5)*255; im.data[i+3]=255; }
+  gn.putImageData(im,0,0);
+  const [cr,gr]=cvs(4,4); gr.fillStyle=kind==='plaster'?'#00e000':kind==='woodD'?'#00b8ff':'#00d8ff'; gr.fillRect(0,0,4,4);
+  const mk=(cv,srgb)=>{ const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace; t.anisotropy=4; return t; };
+  TEX['p_'+kind+'_a']=mk(c,true); TEX['p_'+kind+'_n']=mk(cn,false); TEX['p_'+kind+'_r']=mk(cr,false); }
+// [name pattern, texture set, how its picture is used, metres per repeat, colour for a material that came without one (plain white)]
+// 'grey' sets only add grain and shading to the model's own colour; 'colour' sets give a plain-white material its look
+// (brick, bark, reed) and only add relief to a coloured one; 'relief' sets only change the surface (bumps, sheen)
+const VENUE_TEX_RULES = [
+  [/ivy|moss|hedge/i, 'leafD', 'grey', .9, 0x4a7a3a],
+  [/fernleaf|fern\b|_fern|leaf|palmleaf|_plant$|bush|grassplant/i, 'leafD', 'grey', .7, 0x4f8a45],
+  [/brick/i, 'brick', 'colour', .6, null],
+  [/trunk/i, 'bark', 'colour', 1.2, null],
+  [/reed/i, 'reed', 'colour', .8, null],
+  [/planks_dark|oak_dark/i, 'woodD', 'grey', 1.3, 0x5e4430],
+  [/planks|oak/i, 'woodD', 'grey', 1.3, 0xa07a52],
+  [/wood|slat|picket|deck|counter|shutter/i, 'woodD', 'grey', 1.3, 0xa07a52],
+  [/canvas|linen|felt|awning|sail|hammock|curtain|scrim|rug|cushion|mattress|throwmat|flap|rope/i, 'fab', 'relief', .7, 0xb7ab98],
+  [/alu|inox|steel|brass|anchor|iron|truss|keg|metal|container|pot$/i, 'metal', 'relief', .9, null],
+  [/facade|sandstone|plaster|trim|_floor|ceiling|_white$|chimneypot/i, 'plaster', 'grey', 1.4, null] ];
+let VENUE_TEX_READY=false;
+function venueMaterial(M, stats){
+  if (M.userData.venueDone) return; M.userData.venueDone=true;
+  if (!VENUE_TEX_READY){ for (const k of ['leafD','brick','plaster','reed','woodD']) procTex(k); VENUE_TEX_READY=true; }
+  // glow: the models' lamps were made for a bright viewer; here they are as bright as the festival's own bulbs (3.2) and signs
+  if (M.emissive && M.emissiveIntensity > 0 && M.emissive.getHex() !== 0){
+    const big = /text|led|glow|guide|win_|screen|fridge|sign|beam|tube|occ_light|opal|lantern/i.test(M.name);
+    M.emissiveIntensity = Math.min(M.emissiveIntensity*.28, big ? .8 : 2.4);
+    if (/beam/i.test(M.name)) M.emissiveIntensity = Math.min(M.emissiveIntensity, .3);
+    stats.dimmed++; }
+  // the Heineken new hedge picture has white leaves (its colour was lost in the export): tint it green
+  if (M.map && /ivy|hedge/i.test(M.name) && M.color.r > .97 && M.color.g > .97 && M.color.b > .97){ M.color.setHex(0x6f9a5c); M.needsUpdate = true; stats.textured++; (stats.names ||= []).push(M.name+':tint'); }
+  if (!M.isMeshStandardMaterial || M.map || M.transparent || (M.emissive && M.emissive.getHex() !== 0) || /glass|bottle|water|beer|foam|text|card|print|sign|bulb|flower|geranium|cap|pet|mirror|smoke|bubble|screen|vinyl|flav|sam_|acc_|zone_|bin_/i.test(M.name)) return;
+  for (const [re, set, use, scale, white] of VENUE_TEX_RULES){ if (!re.test(M.name)) continue;
+    const plainWhite = M.color.r > .97 && M.color.g > .97 && M.color.b > .97;
+    if (plainWhite && white != null) M.color.setHex(white);
+    const alb = use === 'grey' || (use === 'colour' && plainWhite);
+    M.userData.festTri = {set, scale, ns:set==='fab'?1.2:set==='leafD'?1.4:1, rs:1, alb};
+    if (set !== 'metal' && !M.roughnessMap) M.roughness = Math.max(M.roughness, .7);
+    M.needsUpdate = true; stats.textured++; (stats.names ||= []).push(M.name+':'+set+(plainWhite?'*':'')); return; } }
+
 // what stands in the venue at body height (walking) and at eye height (sight lines), on a 0.25 m grid over its ground area
-const VGRID = 0.25;
-function venueGrids(root, area, skip){
-  const nx = Math.ceil((area.x1-area.x0)/VGRID)+1, nz = Math.ceil((area.z1-area.z0)/VGRID)+1, walk = new Uint8Array(nx*nz), view = new Uint8Array(nx*nz);
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), P = new THREE.Vector3();
-  const mark = (grid, y0, y1) => { if (P.y < y0 || P.y > y1) return; const i = Math.floor((P.x-area.x0)/VGRID), j = Math.floor((P.z-area.z0)/VGRID);
-    if (i >= 0 && j >= 0 && i < nx && j < nz) grid[j*nx+i] = 1; };
+const VGRID = 0.25, VDY = .05, VNB = 512;   // 0.25 m cells, heights in 5 cm steps up to 25.6 m
+function venueGrids(root, area, skip, ramps){
+  const nx = Math.ceil((area.x1-area.x0)/VGRID)+1, nz = Math.ceil((area.z1-area.z0)/VGRID)+1, BPC = VNB/8, bits = new Uint8Array(nx*nz*BPC);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
   root.updateMatrixWorld(true);
   root.traverse(o => { if (!o.isMesh || skip.has(o)) return; const M = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (M.isMeshBasicMaterial || /smoke|beam|bubble|water|flash|glow|bulb|light|led/i.test(M.name)) return;
+    if (M.isMeshBasicMaterial || /smoke|beam|bubble|water|flash|glow|bulb|_led|text|guide|dropflash/i.test(M.name)) return;   // lights, glow and effects: not solid ("lightwood" is)
     const g = o.geometry, pa = g.attributes.position, idx = g.index, n = idx ? idx.count : pa.count;
     for (let t = 0; t < n; t += 3){ const ia = idx ? idx.getX(t) : t, ib = idx ? idx.getX(t+1) : t+1, ic = idx ? idx.getX(t+2) : t+2;
       A.fromBufferAttribute(pa, ia).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(pa, ib).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(pa, ic).applyMatrix4(o.matrixWorld);
-      const ylo = Math.min(A.y, B.y, C.y), yhi = Math.max(A.y, B.y, C.y); if (yhi < .45 || ylo > 2.3) continue;
-      const e = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(400, Math.max(1, Math.ceil(e/.12)));
+      const e = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)), k = Math.min(500, Math.max(1, Math.ceil(e/.1)));
       for (let a = 0; a <= k; a++) for (let b = 0; b <= k-a; b++){ const u = a/k, v = b/k, w = 1-u-v;
-        P.set(A.x*w+B.x*u+C.x*v, A.y*w+B.y*u+C.y*v, A.z*w+B.z*u+C.z*v); mark(walk, .45, 1.8); mark(view, 1.5, 2.3); } } });
-  const dil = new Uint8Array(nx*nz);   // grow the walking grid by the player's radius (0.35 m)
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ if (!walk[j*nx+i]) continue;
-    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++){ if (di*di+dj*dj > 4.5) continue; const a = i+di, b = j+dj; if (a >= 0 && b >= 0 && a < nx && b < nz) dil[b*nx+a] = 1; } }
-  return {nx, nz, walk:dil, view, blocked:walk.reduce((s, v) => s+v, 0)}; }
-
+        const x = A.x*w+B.x*u+C.x*v, y = A.y*w+B.y*u+C.y*v, z = A.z*w+B.z*u+C.z*v;
+        const i = Math.floor((x-area.x0)/VGRID), j = Math.floor((z-area.z0)/VGRID), yi = Math.floor(y/VDY);
+        if (i < 0 || j < 0 || i >= nx || j >= nz || yi < 0 || yi >= VNB) continue;
+        bits[(j*nx+i)*BPC+(yi>>3)] |= 1<<(yi&7); } } });
+  // per cell: solid spans (gaps under 15 cm closed)
+  const spans = new Array(nx*nz);
+  for (let c = 0; c < nx*nz; c++){ const L = []; let lo = -1, last = -9;
+    for (let yi = 0; yi < VNB; yi++){ if (!(bits[c*BPC+(yi>>3)] & (1<<(yi&7)))) continue;
+      if (lo < 0){ lo = yi; } else if (yi-last > 3){ L.push(lo*VDY, (last+1)*VDY); lo = yi; } last = yi; }
+    if (lo >= 0) L.push(lo*VDY, (last+1)*VDY); spans[c] = L; }
+  const blockedBand = (c, y0, y1) => { const L = spans[c]; for (let k = 0; k < L.length; k += 2) if (L[k] < y1 && L[k+1] > y0) return true; return false; };
+  // floors: the top of every span (and the bare ground) you can stand on: 1.85 m free above it and nothing at body height.
+  // Two step boards in one cell count as one (the higher); a narrow top (a hand rail) is not a floor.
+  let floors = new Array(nx*nz); const view = new Uint8Array(nx*nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ const c = j*nx+i, L = spans[c], F = [];
+    let cand = (L.length && L[0] <= .05) ? [] : [0]; for (let k = 1; k < L.length; k += 2) cand.push(L[k]);
+    cand = cand.filter(h => !cand.some(h2 => h2 > h && h2 <= h+.45));
+    for (const h of cand){ let above = Infinity; for (let k = 0; k < L.length; k += 2) if (L[k] >= h+.46 && L[k] < above) above = L[k];
+      if (above - h < 1.85 || blockedBand(c, h+.46, h+1.75)) continue; F.push(h); }
+    floors[c] = F; view[c] = blockedBand(c, 1.5, 2.3) ? 1 : 0; }
+  const wide = floors.map((F, c) => { const i = c % nx, j = (c-i)/nx;
+    return F.filter(h => { if (h === 0) return true; let n = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++){ const a = i+di, b = j+dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; if (floors[b*nx+a].some(f => Math.abs(f-h) <= .3)) n++; }
+      return n >= 4; }); });
+  floors = wide;
+  // stairs that the model draws too narrow or under a low beam get a smooth ramp (model coordinates, before scaling)
+  if (ramps && ramps.length){ const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), P = new THREE.Vector3();
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ P.set(area.x0+(i+.5)*VGRID, 0, area.z0+(j+.5)*VGRID).applyMatrix4(inv);
+      for (const R of ramps){ if (P.x < R.x0 || P.x > R.x1 || P.z < Math.min(R.za, R.zb) || P.z > Math.max(R.za, R.zb)) continue;
+        const h = (R.ha + (R.hb-R.ha)*(P.z-R.za)/(R.zb-R.za)) * root.scale.y, c = j*nx+i;
+        floors[c] = floors[c].filter(f => Math.abs(f-h) > 1.6).concat([h]).sort((a, b) => a-b); } } }
+  let nFloor = 0, upper = 0; for (const F of floors) for (const h of F){ nFloor++; if (h > 1.5) upper++; }
+  return {nx, nz, floors, view, spans, nFloor, upper}; }
 // the visitor in the Spa new mirror: a simple figure in dark clothes (hood up) that walks and turns with the player. It is
 // drawn only in the mirror; the rest of the mirror shows a still picture of the festival taken when the walk starts.
-const AVATAR = {scene:null, fig:null, legs:[], arms:[], phase:0, lastX:null, lastZ:null};
+const AVATAR = {scene:null, mesh:null, p:null, phase:0, lastX:null, lastZ:null, moving:0, clip:'idle', prev:'idle', tSw:-9};
+const AVATAR_LOOK = {outfit:'Male_LongSleeve', skin:0xd9a27a, hair:0x3a2418, top:0x2a3a5a, bottom:0x1a2440, shoes:0x222222, acc:0x8a8a8a};   // the same for every participant
 function makeAvatar(){ if (AVATAR.scene) return AVATAR;
-  const s = new THREE.Scene(), g = new THREE.Group(); s.add(g);
-  s.add(new THREE.HemisphereLight(0x8d96c8, 0x2a2018, .9)); const d = new THREE.DirectionalLight(0xffd2a8, 1.1); d.position.set(3, 6, 4); s.add(d);
-  const cloth = new THREE.MeshStandardMaterial({color:0x30343f, roughness:.9}), dark = new THREE.MeshStandardMaterial({color:0x16181e, roughness:.8}), face = new THREE.MeshStandardMaterial({color:0x0b0c10, roughness:1});
-  const part = (geo, mat, x, y, z, p = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
-  part(new THREE.CapsuleGeometry(.19, .42, 6, 12), cloth, 0, 1.24, 0).scale.set(1, 1, .72);           // body (hoodie)
-  part(new THREE.SphereGeometry(.135, 16, 12), cloth, 0, 1.63, -.01);                                     // hood
-  part(new THREE.SphereGeometry(.095, 14, 10), face, 0, 1.61, .055).scale.set(1, 1.1, .6);               // shadow inside the hood
-  part(new THREE.CapsuleGeometry(.16, .12, 6, 12), dark, 0, .93, 0).scale.set(1, 1, .75);                 // hips
-  for (const sx of [-1, 1]){
-    const leg = new THREE.Group(); leg.position.set(sx*.095, .92, 0); g.add(leg);
-    part(new THREE.CapsuleGeometry(.07, .7, 4, 10), dark, 0, -.42, 0, leg); part(new THREE.BoxGeometry(.11, .07, .26), face, 0, -.86, .05, leg); AVATAR.legs.push(leg);
-    const arm = new THREE.Group(); arm.position.set(sx*.25, 1.43, 0); arm.rotation.z = sx*.08; g.add(arm);
-    part(new THREE.CapsuleGeometry(.058, .52, 4, 10), cloth, 0, -.31, 0, arm); AVATAR.arms.push(arm); }
-  AVATAR.scene = s; AVATAR.fig = g; return AVATAR; }
-function updateAvatar(){ if (!AVATAR.fig) return; const g = AVATAR.fig;
+  const s = new THREE.Scene(); AVATAR.scene = s;
+  s.add(new THREE.HemisphereLight(0x8d96c8, 0x2a2018, 1.1)); const d = new THREE.DirectionalLight(0xffd2a8, 1.4); d.position.set(3, 6, 4); s.add(d);
+  const names = CROWD_D.outfits.map(o => o.name), o = Math.max(0, names.indexOf(AVATAR_LOOK.outfit));
+  AVATAR.p = {o, rig:CROWD_D.outfits[o].rig, h:1, off:0, toff:0, skin:AVATAR_LOOK.skin, hair:AVATAR_LOOK.hair, cTop:AVATAR_LOOK.top, cBot:AVATAR_LOOK.bottom, cShoe:AVATAR_LOOK.shoes, cAcc:AVATAR_LOOK.acc};
+  AVATAR.mesh = crowd.makeMesh(crowd.geos[o][0], 1, crowd.MATS[0]); s.add(AVATAR.mesh);
+  return AVATAR; }
+const _am = new THREE.Matrix4(), _aq = new THREE.Quaternion(), _av = new THREE.Vector3(), _as = new THREE.Vector3(1,1,1), _ay = new THREE.Vector3(0,1,0), _aA = [0,0,0,0], _aB = [0,0,0,0];
+function updateAvatar(t, fy){ if (!AVATAR.mesh) return; const p = AVATAR.p, m = AVATAR.mesh;
   const moved = AVATAR.lastX == null ? 0 : Math.hypot(player.x-AVATAR.lastX, player.z-AVATAR.lastZ); AVATAR.lastX = player.x; AVATAR.lastZ = player.z;
-  AVATAR.phase += moved/1.45*Math.PI*2; AVATAR.amp = (AVATAR.amp||0)*.85 + Math.min(1, moved*20)*.15;
-  g.position.set(player.x, 0, player.z); g.rotation.y = player.yaw + Math.PI;
-  const sw = Math.sin(AVATAR.phase)*.5*AVATAR.amp;
-  AVATAR.legs[0].rotation.x = sw; AVATAR.legs[1].rotation.x = -sw; AVATAR.arms[0].rotation.x = -sw*.8; AVATAR.arms[1].rotation.x = sw*.8; }
+  AVATAR.phase += moved; AVATAR.moving = moved > .004 ? 1 : Math.max(0, AVATAR.moving - .05);
+  const clip = AVATAR.moving > .5 ? 'walk' : 'idle'; if (clip !== AVATAR.clip){ AVATAR.prev = AVATAR.clip; AVATAR.clip = clip; AVATAR.tSw = t; }
+  const w = Math.min(1, Math.max(0, 1-(t-AVATAR.tSw)/.25));
+  _am.compose(_av.set(player.x, fy, player.z), _aq.setFromAxisAngle(_ay, player.yaw+Math.PI), _as);
+  m.count = 1; m.setMatrixAt(0, _am);
+  const ph = name => name === 'walk' ? ((AVATAR.phase/1.45)%1+1)%1 : clipPhase(p, name, t, 0, 0);
+  _aA[3] = AVATAR.prev !== clip ? w : 0; _aB[0] = _aB[1] = _aB[2] = 0; _aB[3] = 0; animVec(_aA, 0, p, clip, ph(clip)); if (_aA[3] > 0) animVec(_aB, 0, p, AVATAR.prev, ph(AVATAR.prev));
+  m.ib.iA.setXYZW(0, _aA[0], _aA[1], _aA[2], _aA[3]); m.ib.iB.setXYZW(0, _aB[0], _aB[1], _aB[2], _aB[3]);
+  m.ib.iC0.setXYZW(0, p.skin, p.hair, p.cTop, p.cBot); m.ib.iC1.setXYZW(0, p.cShoe, p.cAcc, 0, 0);
+  m.instanceMatrix.needsUpdate = m.ib.iA.needsUpdate = m.ib.iB.needsUpdate = m.ib.iC0.needsUpdate = m.ib.iC1.needsUpdate = true; }
 // the mirror: a still picture of the festival (taken once, when the walk starts) with the figure drawn over it in real time
 function avatarMirror(panel){
   panel.updateMatrixWorld(true); panel.geometry.computeBoundingBox();
@@ -1078,11 +1163,17 @@ function avatarMirror(panel){
   makeAvatar(); return {mesh:m, capture}; }
 
 const VENUE_FP = {HeinekenOld:[-24.13,24.13,-15.12,13.43], HeinekenNew:[-26.09,28.17,-5.86,29.84], SpaOld:[-8.01,8.03,-7.42,5.26], SpaNew:[-8.29,8.39,-5.64,7.16]};   // model ground area (x0,x1,z0,z1), without the sky beams
+const VENUE_SCALE = {HeinekenOld:.85, HeinekenNew:.85, SpaOld:1, SpaNew:1};   // 13 Dec: Heineken at 85 %
+// ramps over stairs the visitor could not climb as modelled (model coordinates in metres, before scaling): height ha at z = za to hb at z = zb
+const VENUE_RAMPS = {   // measured from the models' step boards (first step too high or steps under a low beam)
+  HeinekenOld:[{x0:-23.8, x1:-22.7, za:13.6, ha:0, zb:6.7, hb:6.35}, {x0:22.7, x1:23.8, za:13.6, ha:0, zb:6.7, hb:6.35}],
+  HeinekenNew:[{x0:24.2, x1:26.1, za:18.4, ha:.1, zb:4.3, hb:6.35}],
+  SpaNew:[{x0:-2.1, x1:-1.45, za:1.05, ha:.15, zb:-2.55, hb:2.9}]};
 async function buildVenue(cond, side){
   const name = MODEL_OF[cond], gltf = await getModel(name);
   const root = gltf.scene.userData.inUse ? gltf.scene.clone(true) : gltf.scene; gltf.scene.userData.inUse = true;
-  const fp = VENUE_FP[name], s = side === 'L' ? -1 : 1, xmid = (fp[0]+fp[1])/2, depth = fp[3]-fp[2], width = fp[1]-fp[0];
-  root.rotation.set(0, s < 0 ? Math.PI/2 : -Math.PI/2, 0);
+  const k = VENUE_SCALE[name], fp = VENUE_FP[name].map(v => v*k), s = side === 'L' ? -1 : 1, xmid = (fp[0]+fp[1])/2, depth = fp[3]-fp[2], width = fp[1]-fp[0];
+  root.rotation.set(0, s < 0 ? Math.PI/2 : -Math.PI/2, 0); root.scale.setScalar(k);
   root.position.set(s*(VEN.front+fp[3]), 0, s < 0 ? VEN.z+xmid : VEN.z-xmid);
   scene.add(root); root.updateMatrixWorld(true);
   const area = {x0: s < 0 ? -VEN.front-depth : VEN.front, x1: s < 0 ? -VEN.front : VEN.front+depth, z0: VEN.z-width/2, z1: VEN.z+width/2};
@@ -1091,15 +1182,16 @@ async function buildVenue(cond, side){
   const animated = new Set();
   if (mixer) for (const clip of gltf.animations){ mixer.clipAction(clip).play(); for (const tr of clip.tracks){ const o = root.getObjectByName(THREE.PropertyBinding.parseTrackName(tr.name).nodeName); if (o) o.traverse(c => animated.add(c)); } }
   // materials: soft venue light; no shadows (the shadow lights cover the stage and the bar only)
-  const env = venueEnv();
+  const env = venueEnv(), mstats = {textured:0, dimmed:0};
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = false;
-    for (const M of Array.isArray(o.material) ? o.material : [o.material]) if (M.isMeshStandardMaterial && !M.userData.venueLit){ M.envMap = env; M.envMapIntensity = VENUE_ENV_K; M.userData.venueLit = true; M.needsUpdate = true; } });
+    for (const M of Array.isArray(o.material) ? o.material : [o.material]){ venueMaterial(M, mstats);
+      if (M.isMeshStandardMaterial && !M.userData.venueLit){ M.envMap = env; M.envMapIntensity = VENUE_ENV_K; M.userData.venueLit = true; M.needsUpdate = true; } } });
   // the Spa new mirror wall
   let mirror = null; const mirrorPanels = []; root.traverse(o => { if (o.isMesh && o.material && o.material.name === 'SL_mirror') mirrorPanels.push(o); });
   if (mirrorPanels.length) mirror = avatarMirror(mirrorPanels[0]);
   // grids for walking and sight lines (before merging, from the model as it stands at the start)
   if (mixer) mixer.setTime(0);
-  const grid = venueGrids(root, area, new Set(mirror ? [mirror.mesh] : []));
+  const grid = venueGrids(root, area, new Set([...(mirror ? [mirror.mesh] : []), ...animated]), VENUE_RAMPS[name]);
   // merge the parts that never move, per material: fewer draw calls
   const groups = new Map(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), rel = new THREE.Matrix4();
   root.traverse(o => { if (!o.isMesh || animated.has(o) || o.isSkinnedMesh || o.isInstancedMesh || (mirror && o === mirror.mesh) || mirrorPanels.includes(o)) return;
@@ -1117,13 +1209,16 @@ async function buildVenue(cond, side){
   const details = []; root.traverse(o => { if (!o.isMesh || (mirror && o === mirror.mesh)) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const sc = o.matrixWorld.getMaxScaleOnAxis(), r = o.geometry.boundingSphere.radius*sc; if (r < .9) details.push({o, r, c:o.geometry.boundingSphere.center.clone()}); });
   const front = new THREE.Vector3(s*VEN.front, 0, VEN.z);   // the middle of the front: what "in view" aims at
-  return {g:root, name, area, grid, mirror, merged, front, details, update:(t) => { if (mixer) mixer.setTime(t); }}; }
+  return {g:root, name, area, grid, mirror, merged, front, details, mstats, update:(t) => { if (mixer) mixer.setTime(t); }}; }
 const _vc = new THREE.Vector3();
 function cullVenueDetails(v, cam, k){ for (const d of v.details){ _vc.copy(d.c).applyMatrix4(d.o.matrixWorld); const lim = Math.max(18, d.r*k); d.o.visible = _vc.distanceToSquared(cam) < lim*lim; } }
 function removeVenue(v){ if (!v) return; scene.remove(v.g); }
-// is (x, z) inside something that stands in this venue? (walking)
-function venueHit(v, x, z){ const a = v.area; if (x < a.x0-.4 || x > a.x1+.4 || z < a.z0-.4 || z > a.z1+.4) return false;
-  const i = Math.floor((x-a.x0)/VGRID), j = Math.floor((z-a.z0)/VGRID); if (i < 0 || j < 0 || i >= v.grid.nx || j >= v.grid.nz) return false; return !!v.grid.walk[j*v.grid.nx+i]; }
+// walking in a venue: the floor you stand on at (x, z) coming from floor height fy. undefined = outside this venue,
+// null = you cannot go there (a wall, a drop of more than 0.6 m, a step of more than 0.4 m), otherwise the new floor height
+function venueFloor(v, x, z, fy, up = .4){ const a = v.area, M = .3; if (x < a.x0-M || x > a.x1+M || z < a.z0-M || z > a.z1+M) return undefined;   // 0.3 m round the area: the edge cells count
+  const i = Math.max(0, Math.min(v.grid.nx-1, Math.floor((x-a.x0)/VGRID))), j = Math.max(0, Math.min(v.grid.nz-1, Math.floor((z-a.z0)/VGRID))), F = v.grid.floors[j*v.grid.nx+i];
+  let best = null; for (const h of F) if (h <= fy+up && h >= fy-.6 && (best == null || h > best)) best = h; return best; }
+function venueHit(v, x, z){ const f = venueFloor(v, x, z, 0); return f === null; }   // blocked at ground level
 // does this venue stand between two points at eye height? (sight lines to the other venue)
 function venueBlocksLine(v, ax, az, bx, bz){ const a = v.area; if (Math.max(ax, bx) < a.x0 || Math.min(ax, bx) > a.x1 || Math.max(az, bz) < a.z0 || Math.min(az, bz) > a.z1) return false;
   const L = Math.hypot(bx-ax, bz-az), n = Math.ceil(L/.2);
@@ -1467,7 +1562,7 @@ const detailMeshes=[];
   const CABLES=[ [[15.3,-29.2],[18,-26],[26,-22.5],[36,-21],[41.8,-19.6]], [[-15.3,-29.6],[-18.5,-31.5],[-22.3,-33.6]],
     [[3.35,-6.6],[3.55,-10],[3.7,-14],[5.4,-28.6]], [[-3.35,-6.6],[-3.55,-10],[-3.7,-14],[-5.4,-28.6]],
     [[3.35,-6.4],[3.35,42.4]], [[-3.35,-6.4],[-3.35,42.4]], [[-3.35,42.4],[-5.0,41.9],[-5.8,42.4]], [[3.35,42.4],[5.0,41.9],[5.8,42.4]] ];
-  const PATHS=[[-2,2,-13.5,50.5],[-32,44,-13.2,-9.6],[-26,26,46,49.5]], onPath=(x,z)=>PATHS.some(([a,b,c,d])=>x>a-.25&&x<b+.25&&z>c-.25&&z<d+.25);
+  const PATHS=[[-2,2,-13.5,50.5],[-32,44,-13.2,-9.6],[-26,26,46,49.5],[-21,-2,17.5,20.5],[2,21,17.5,20.5]], onPath=(x,z)=>PATHS.some(([a,b,c,d])=>x>a-.25&&x<b+.25&&z>c-.25&&z<d+.25);
   const cableMat=std(0x111214,{roughness:.55}), tapes=[], ramps=[], lids=[];
   for (const pts of CABLES){ const ctl=[];
     for (let i=0;i<pts.length-1;i++){ const [ax,az]=pts[i], [bx,bz]=pts[i+1], n=Math.max(1,Math.round(Math.hypot(bx-ax,bz-az)/1.4));
@@ -1791,7 +1886,7 @@ function lockerTex(){ const [c,g]=cvs(512,384); g.fillStyle='#5a6070'; g.fillRec
   scene.add(new THREE.Mesh(mergeG(parts),mat)); }
 function mapTex(){ const [c,g]=cvs(512,384); g.fillStyle='#f3f1ec'; g.fillRect(0,0,512,384); txt(g,'FESTIVAL MAP',256,22,24,'#11152e','center',900);
   const K=3.45, X=x=>256+x*K, Y=z=>40+(z+40)*K; g.fillStyle='#d6e6c8'; g.fillRect(X(-60),Y(-40),120*K,94*K);
-  g.fillStyle='#c9bba2'; for (const [x0,x1,z0,z1] of [[-2,2,-12,52],[-32,44,-13.2,-9.6],[-26,26,46,49.5]]) g.fillRect(X(x0),Y(z0),(x1-x0)*K,(z1-z0)*K);
+  g.fillStyle='#c9bba2'; for (const [x0,x1,z0,z1] of [[-2,2,-12,52],[-32,44,-13.2,-9.6],[-26,26,46,49.5],[-21,-2,17.5,20.5],[2,21,17.5,20.5]]) g.fillRect(X(x0),Y(z0),(x1-x0)*K,(z1-z0)*K);
   const lab=(t,x0,z0,x1,z1,col,tc='#ffffff')=>{ g.fillStyle=col; g.fillRect(X(x0),Y(z0),X(x1)-X(x0),Y(z1)-Y(z0)); txt(g,t,(X(x0)+X(x1))/2,(Y(z0)+Y(z1))/2,10,tc,'center',800); };
   lab('MAIN STAGE',-15,-40,15,-30,'#11152e'); lab('BAR',41.95,-20.6,49.05,-9.4,'#ff3d8b'); lab('FOOD',-36.3,-29,-33.7,-15,'#2f6f9f'); lab('',-30.25,-35.3,-22.5,-32.7,'#2f6f9f');
   lab('WC',-34.4,50.85,-25.6,52.15,'#2f5f9a'); lab('MERCH',25.6,47.6,30.4,52.4,'#ffc45c','#11152e'); lab('i',-8.2,42.2,-5.8,43.8,'#2a3a6a'); lab('LOCKERS',5.4,42.2,8.6,43.8,'#2a3a6a');
@@ -1917,7 +2012,7 @@ if (PRACTICE){ const keep=new Set([sky,grass]);
     practiceTargets.push({x,z,post,ring,done:false}); } }
 
 /* ---------- player and controls ---------- */
-const player={x:0,z:47,yaw:0,pitch:0}; const EYE=1.65, SPEED=3.0, R=.35;
+const player={x:0,z:47,yaw:0,pitch:0,fy:0,cy:1.65}; const EYE=1.65, SPEED=3.0, R=.35;
 const keys=new Set(); let running=false, paused=false, done=false, dragMode=false, dragging=false, endedEarly=false;
 addEventListener('keydown',e=>{ if(!running) return; const k=e.key.toLowerCase(); keys.add(k);
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
@@ -1937,11 +2032,16 @@ function exitFull(){ try { if (document.fullscreenElement) document.exitFullscre
 function lockPointer(){ try { const r=canvas.requestPointerLock(); if (r&&r.catch) r.catch(useDrag); } catch(e){ useDrag(); } }
 document.addEventListener('pointerlockerror',useDrag);
 document.addEventListener('pointerlockchange',()=>{ if (document.pointerLockElement!==canvas && running && !paused && !dragMode) pause(); });
-function collide(nx,nz){ nx=Math.max(-58.5,Math.min(58.5,nx)); nz=Math.max(-38.5,Math.min(50.8,nz));
-  const hit=(x,z)=>boxes.some(b=>x>b.x0-R&&x<b.x1+R&&z>b.z0-R&&z<b.z1+R) || Object.values(inst).some(s=>venueHit(s.b,x,z));
+// the floor under (x, z) for someone now standing at height fy: a venue floor (ground, steps, stairs, upper decks) or the ground
+// outside the venues; null = cannot stand there from fy (a wall, a step up of more than 0.4 m, a drop of more than 0.6 m)
+function floorAt(x,z,fy,up=.4){ for (const s of Object.values(inst)){ const f=venueFloor(s.b,x,z,fy,up); if (f!==undefined) return f; } return fy<=.6?0:null; }
+// the body (0.2 m round the feet) must be clear too; those points may be up to 0.75 m higher (the next steps of a stair)
+function floorOK(x,z,fy){ if (floorAt(x,z,fy)===null) return false; for (const [dx,dz] of [[.2,0],[-.2,0],[0,.2],[0,-.2],[.14,.14],[-.14,.14],[.14,-.14],[-.14,-.14]]) if (floorAt(x+dx,z+dz,fy,.75)===null) return false; return true; }
+function collide(nx,nz){ nx=Math.max(-58.5,Math.min(58.5,nx)); nz=Math.max(-38.5,Math.min(50.8,nz)); const fy=player.fy, low=fy<1.2;
+  const hit=(x,z)=>(low&&boxes.some(b=>x>b.x0-R&&x<b.x1+R&&z>b.z0-R&&z<b.z1+R)) || !floorOK(x,z,fy);
   let x=hit(nx,player.z)?player.x:nx; let z=hit(x,nz)?player.z:nz;
   const push=(cx,cz,r)=>{ const dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz),m=r+R; if(d<m&&d>1e-4){ x=cx+dx/d*m; z=cz+dz/d*m; } };
-  for (const c of circles) push(c.x,c.z,c.r); for (const p of people) if (p.mode==='walk' && p.cx!=null) push(p.cx,p.cz,.3);
+  if (low){ for (const c of circles) push(c.x,c.z,c.r); for (const p of people) if (p.mode==='walk' && p.cx!=null) push(p.cx,p.cz,.3); }
   if (hit(x,z)) { x=player.x; z=player.z; }
   return [x,z]; }
 
@@ -2152,6 +2252,7 @@ function frame(now){ requestAnimationFrame(frame); const rawDt=(now-last)/1000, 
     if (f||s){ const n=Math.hypot(f,s), sp=SPEED*dt/n, sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
       const [x,z]=collide(player.x+(-sy*f+cy*s)*sp, player.z+(-cy*f-sy*s)*sp); const mv=Math.hypot(x-player.x,z-player.z); walked+=mv; footstepMove(mv,x,z); player.x=x; player.z=z; }
     else { const [x,z]=collide(player.x,player.z); player.x=x; player.z=z; }
+    { const f=floorAt(player.x,player.z,player.fy); if (f!=null) player.fy=f; player.cy+=(player.fy+EYE-player.cy)*Math.min(1,dt*10); }
     for (const s of Object.values(inst)){ const dd=rectDist(s.b.area,player.x,player.z);
       s.minDist=Math.min(s.minDist,dd); s.isNear=dd<=NEAR; if(s.isNear){ s.near+=dt; if(s.tApproach==null) s.tApproach=elapsed; } }
     if (PRACTICE) for (const pt of practiceTargets) if (!pt.done && Math.hypot(player.x-pt.x,player.z-pt.z)<1.8){ pt.done=true; pt.post.material.color.set(0x7cff6b); pt.ring.material.color.set(0x7cff6b);
@@ -2164,14 +2265,14 @@ function frame(now){ requestAnimationFrame(frame); const rawDt=(now-last)/1000, 
   }
   const t=STILL?cfg.drop+1.1:BENCH.on?BENCH.t:(running||paused||done)?elapsed:now/1000, beat=beatAt(t), dropped=STILL||BENCH.on||((running||paused||done)&&t>=cfg.drop), pulse=Math.max(0,1-(beat%1)*2);
   if (dropped&&!wasDropped&&!BENCH.on){ wasDropped=true; launchConfetti(); }
-  camera.position.set(player.x,EYE,player.z); camera.rotation.set(player.pitch,player.yaw,0); sky.position.copy(camera.position);
-  camera.position.set(player.x,EYE,player.z); camera.rotation.set(player.pitch,player.yaw,0); camera.updateMatrixWorld();
+  camera.position.set(player.x,player.cy,player.z); camera.rotation.set(player.pitch,player.yaw,0); sky.position.copy(camera.position);
+  camera.position.set(player.x,player.cy,player.z); camera.rotation.set(player.pitch,player.yaw,0); camera.updateMatrixWorld();
   SHOW.update(t, dropped);
   LAMPS.forEach((p,i)=>FEST.uLampPos.value[i].copy(p).applyMatrix4(camera.matrixWorldInverse)); FEST.uLampCol.value.copy(LAMP_COL).multiplyScalar(PRACTICE&&!BENCH.on?0:1);
   updateStage6(t);
   flags.forEach(f=>{ f.rotation.y=Math.sin(t*1.3+f.userData.ph)*.12; });
   if (crowd && (!PRACTICE||BENCH.on)) updatePeople(t,beat,dropped);
-  for (const s of Object.values(inst)){ s.b.update(t); cullVenueDetails(s.b,camera.position,QL[qLevel].pr>=1?70:50); } for (const v of BENCH_VEN){ v.update(t); cullVenueDetails(v,camera.position,QL[qLevel].pr>=1?70:50); } updateAvatar();
+  for (const s of Object.values(inst)){ s.b.update(t); cullVenueDetails(s.b,camera.position,QL[qLevel].pr>=1?70:50); } for (const v of BENCH_VEN){ v.update(t); cullVenueDetails(v,camera.position,QL[qLevel].pr>=1?70:50); } updateAvatar(elapsed, player.fy);
   if (ac&&active&&SND){ setListener(ac, player.x, EYE, player.z, player.yaw); setMusicPlace(SND, player.x, player.z, player.yaw);
     if (!SND.cheered && elapsed>=cfg.drop-.25){ SND.cheered=true; cheer(SND, SBUF, ac.currentTime+Math.max(0,cfg.drop-elapsed)); }
     if (musicSrc && ac.state==='running'){ const want=elapsed+MUSIC_OFFSET, have=(ac.currentTime-musicCtx0)+musicOff0; if (Math.abs(have-want)>.09 && elapsed-lastResync>1){ lastResync=elapsed; playMusic(elapsed); } } }
@@ -2227,7 +2328,7 @@ if (STILL){ show('start',false); await setupWorld(); captureMirrors(); wasDroppe
   const b=document.createElement('button'); b.textContent='Save image'; b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:5'; document.body.appendChild(b);
   b.addEventListener('click',()=>{ if (useBloom&&composer) composer.render(); else renderer.render(scene,camera);
     const a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',.9); a.download=`still_${STILL_INST}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }); }
-window.__walk={cfg,inst,player,keys,get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
+window.__walk={cfg,inst,player,keys,floorAt,floorOK,collide,boxes,circles,get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
 }
 </script>
 </body>
