@@ -1620,10 +1620,12 @@ async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.start
   VSND.djAt = at; const g = ac.createGain(); g.gain.value = dB(-22.5 - (-20)); g.connect(p); p.connect(SND.amb);
   const s = ac.createBufferSource(); s.buffer = DJ_BUF; s.loop = true; s.loopStart = DJ_PAD; s.loopEnd = DJ_PAD + DJ_LOOP; s.connect(g);
   const when = ac.currentTime + .05; s.start(when, DJ_PAD + ((elapsed + .05) % DJ_LOOP)); VSND.dj = s; }
-// Spa new lounge music: full within 3 m of the installation's ground area (and inside it), fading out to silence 22 m from it.
-// It comes from the middle of the installation (direction only); the volume follows the distance to the area's edge.
-const SPA_NEAR = 3, SPA_FAR = 22, SPA_LUFS = -23;
+// Spa new lounge music: soft background music that you hear only around stepping inside. Silent from 4 m outside the
+// installation's ground area, full from 1.5 m inside it. It comes from the middle of the installation (direction only);
+// the volume follows the distance to the area's edge (negative inside).
+const SPA_NEAR = -1.5, SPA_FAR = 4, SPA_LUFS = -32, SPA_DUCK_NEAR = -1, SPA_DUCK_FAR = 12;
 function edgeDist(a, px, pz){ const x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1), z0 = Math.min(a.z0, a.z1), z1 = Math.max(a.z0, a.z1);
+  if (px >= x0 && px <= x1 && pz >= z0 && pz <= z1) return -Math.min(px - x0, x1 - px, pz - z0, z1 - pz);
   return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1)); }
 async function spaMusic(venues){ const b = venues.find(v => v.name === 'SpaNew'); if (!b || !SPA_AB) return;
   try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } if (!SPA_BUF || !ac) return;
@@ -1634,10 +1636,10 @@ async function spaMusic(venues){ const b = venues.find(v => v.name === 'SpaNew')
   s.start(ac.currentTime + .05, SPA_PAD + ((elapsed + .05) % SPA_LOOP)); VSND.spa = {src:s, vol, area:b.area}; }
 function spaNear(px, pz, a){ return 1 - smooth(SPA_NEAR, SPA_FAR, edgeDist(a, px, pz)); }
 // the main stage music: full far from the DJ booth, down to 12 % within 11 m of it (the DJ music rises over the same distances);
-// likewise near Spa new: down to 12 % within 3 m of its area, full again 22 m from it (the lounge music rises over the same distances)
+// near Spa new: down to 15 % from 1 m inside its area, full again 12 m outside it (so the soft lounge music is not drowned inside)
 function mainDuck(px, pz){ let k = 1;
   if (VSND.dj && VSND.djAt) k = Math.min(k, .12 + .88*smooth(11, 31, Math.hypot(px-VSND.djAt.x, pz-VSND.djAt.z)));
-  if (VSND.spa) k = Math.min(k, .12 + .88*smooth(SPA_NEAR, SPA_FAR, edgeDist(VSND.spa.area, px, pz)));
+  if (VSND.spa) k = Math.min(k, .15 + .85*smooth(SPA_DUCK_NEAR, SPA_DUCK_FAR, edgeDist(VSND.spa.area, px, pz)));
   return k; }
 function venueSoundTick(){ if (!ac || !SND) return;
   if (VSND.spa) VSND.spa.vol.gain.setTargetAtTime(spaNear(player.x, player.z, VSND.spa.area), ac.currentTime, .15);
