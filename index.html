@@ -1571,7 +1571,7 @@ function updateThrows(){ for (let i = THROWS.flying.length-1; i >= 0; i--){ cons
       if (v >= 1) THROWS.flying.splice(i, 1); } } }
 // the aim hint
 const aimHint = (() => { const d = document.createElement('div'); d.id = 'aimHint';
-  d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,22px);padding:6px 12px;border-radius:999px;background:rgba(10,14,36,.78);color:#fff;font:600 14px Archivo,system-ui,sans-serif;pointer-events:none;display:none;z-index:5';
+  d.style.cssText = 'position:fixed;left:50%;bottom:18%;transform:translate(-50%,0);padding:6px 12px;border-radius:999px;background:rgba(10,14,36,.78);color:#fff;font:600 14px Archivo,system-ui,sans-serif;pointer-events:none;display:none;z-index:5';
   document.body.appendChild(d); return d; })();
 let aimAt = null, downAt = null;
 function nearGame(){ for (const s of Object.values(inst)){ const H = s.b.show; if (!H) continue; if (!H.gameAt) H.gameAt = H.root.localToWorld(H.cups[1].top.clone());
@@ -1580,7 +1580,7 @@ function updateAim(){ aimAt = null; let txt = '';
   if (running && !paused){ if (!dragMode) aimAt = cupUnder(0, 0);
     txt = aimAt ? 'Click to throw a filtje in this glass' : nearGame() ? 'Click a glass to throw a filtje' : ''; }
   aimHint.style.display = txt ? 'block' : 'none'; if (txt && aimHint.textContent !== txt) aimHint.textContent = txt;
-  aimHint.style.top = aimAt ? '50%' : 'auto'; aimHint.style.bottom = aimAt ? 'auto' : '18%'; aimHint.style.transform = aimAt ? 'translate(-50%,22px)' : 'translate(-50%,0)'; }
+}
 canvas.addEventListener('mousedown', e => { downAt = {x:e.clientX, y:e.clientY, t:performance.now()}; if (!running || paused) return;
   if (!dragMode && document.pointerLockElement === canvas){ const c = cupUnder(0, 0); if (c) throwMat(c.H, c.cup); } });
 canvas.addEventListener('mouseup', e => { if (!running || paused || !dragMode || !downAt) return;
@@ -1588,21 +1588,24 @@ canvas.addEventListener('mouseup', e => { if (!running || paused || !dragMode ||
     const c = cupUnder((e.clientX-r.left)/r.width*2-1, -((e.clientY-r.top)/r.height*2-1)); if (c) throwMat(c.H, c.cup); } });
 
 /* ---- sound: the DJ booth (positional, only near the installation), the proost cheer, the beer-mat plop, the mirror chime ---- */
-let DJ_BUF = null, DJ_AB = null, NAT_BUF = null, NAT_AB = null; const VSND = {started:false, cheered:false};
+let DJ_BUF = null, DJ_AB = null, NAT_BUF = null, NAT_AB = null, SPA_BUF = null, SPA_AB = null; const VSND = {started:false, cheered:false};
+const SPA_LOOP = 40, SPA_PAD = .5;    // the Spa new lounge track (assets/spa_lounge.mp3, made by harness/make_spa_lounge.py): 72 BPM, 40 s loop, -20 LUFS
 async function preloadDJ(){ if (DJ_AB) return; try { const r = await fetch('assets/dj_heineken.mp3'); if (r.ok) DJ_AB = await r.arrayBuffer(); } catch(e){} }
+async function preloadSpaMusic(){ if (SPA_AB) return; try { const r = await fetch('assets/spa_lounge.mp3'); if (r.ok) SPA_AB = await r.arrayBuffer(); } catch(e){} }
 async function preloadNature(){ if (NAT_AB) return; try { const r = await fetch('assets/sfx_spa_nature.mp3'); if (r.ok) NAT_AB = await r.arrayBuffer(); } catch(e){} }
 // sounds of each installation (model coordinates before scaling): file, x, y, z, loudness (LUFS) at the reference distance, reference distance,
 // distance (m) at which it has faded out. Both Heineken versions use the same kinds of sound, and so do both Spa versions.
 const VSFX = {
   HeinekenNew: [['bar', 0, 1.2, 5, -23, 4, 26], ['murmur_a', 0, 1.6, 22, -29, 6, 28], ['murmur_b', -8, 7.4, 9, -30, 6, 24]],
   HeinekenOld: [['bar', 0, 1.2, -1.5, -23, 4, 26], ['murmur_a', -6, 1.6, 6, -29, 6, 28], ['murmur_b', -8, 7.6, 7, -30, 6, 24]],
-  SpaNew: [['nature', 0, 1.5, 0, -27, 6, 26], ['nature', -4.5, 4.2, -2, -31, 4, 16], ['murmur_b', 3, 1.6, 1, -34, 5, 20], ['bar', -4.4, 1.2, 3, -30, 3, 16]],
+  SpaNew: [['murmur_b', 3, 1.6, 1, -34, 5, 20], ['bar', -4.4, 1.2, 3, -30, 3, 16]],     // plus the lounge music, see spaMusic()
   SpaOld: [['nature', 0, 1.5, 0, -27, 6, 26], ['murmur_a', 0, 1.6, 1, -34, 5, 20], ['bar', 0, 1.2, -5.5, -30, 3, 16]] };
 const decode = ab => new Promise((res, rej) => { const p = ac.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
 function linPanner(at, ref, max){ const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; setPos(p, at.x, at.y, at.z); return p; }
 async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.started = true;
   const venues = Object.values(inst).map(s => s.b);
-  try { if (!NAT_BUF && NAT_AB && venues.some(b => /^Spa/.test(b.name))) NAT_BUF = await decode(NAT_AB); } catch(e){ NAT_BUF = null; }
+  try { if (!NAT_BUF && NAT_AB && venues.some(b => b.name === 'SpaOld')) NAT_BUF = await decode(NAT_AB); } catch(e){ NAT_BUF = null; }
+  await spaMusic(venues);
   if (!ac) return;
   for (const b of venues){ (VSFX[b.name] || []).forEach(([file, x, y, z, lufs, ref, max], i) => {
       const buf = file === 'nature' ? NAT_BUF : SBUF[file]; if (!buf) return;
@@ -1617,9 +1620,28 @@ async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.start
   VSND.djAt = at; const g = ac.createGain(); g.gain.value = dB(-22.5 - (-20)); g.connect(p); p.connect(SND.amb);
   const s = ac.createBufferSource(); s.buffer = DJ_BUF; s.loop = true; s.loopStart = DJ_PAD; s.loopEnd = DJ_PAD + DJ_LOOP; s.connect(g);
   const when = ac.currentTime + .05; s.start(when, DJ_PAD + ((elapsed + .05) % DJ_LOOP)); VSND.dj = s; }
-// the main stage music: full far from the DJ booth, down to 12 % within 11 m of it (the DJ music rises over the same distances)
-function mainDuck(px, pz){ if (!VSND.dj || !VSND.djAt) return 1; const d = Math.hypot(px-VSND.djAt.x, pz-VSND.djAt.z); return .12 + .88*smooth(11, 31, d); }
-function venueSoundTick(){ if (!ac || !SND) return; const H = Object.values(inst).map(s => s.b.show).filter(Boolean)[0]; if (!H || VSND.cheered || !SBUF.cheer) return;
+// Spa new lounge music: full within 3 m of the installation's ground area (and inside it), fading out to silence 22 m from it.
+// It comes from the middle of the installation (direction only); the volume follows the distance to the area's edge.
+const SPA_NEAR = 3, SPA_FAR = 22, SPA_LUFS = -23;
+function edgeDist(a, px, pz){ const x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1), z0 = Math.min(a.z0, a.z1), z1 = Math.max(a.z0, a.z1);
+  return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1)); }
+async function spaMusic(venues){ const b = venues.find(v => v.name === 'SpaNew'); if (!b || !SPA_AB) return;
+  try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } if (!SPA_BUF || !ac) return;
+  const at = b.g.localToWorld(new V3(0, 2.5, 0)), p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0; setPos(p, at.x, at.y, at.z);
+  const vol = ac.createGain(), g = ac.createGain(); g.gain.value = dB(SPA_LUFS - (-20)); vol.gain.value = spaNear(player.x, player.z, b.area);
+  vol.connect(g); g.connect(p); p.connect(SND.amb);
+  const s = ac.createBufferSource(); s.buffer = SPA_BUF; s.loop = true; s.loopStart = SPA_PAD; s.loopEnd = SPA_PAD + SPA_LOOP; s.connect(vol);
+  s.start(ac.currentTime + .05, SPA_PAD + ((elapsed + .05) % SPA_LOOP)); VSND.spa = {src:s, vol, area:b.area}; }
+function spaNear(px, pz, a){ return 1 - smooth(SPA_NEAR, SPA_FAR, edgeDist(a, px, pz)); }
+// the main stage music: full far from the DJ booth, down to 12 % within 11 m of it (the DJ music rises over the same distances);
+// likewise near Spa new: down to 12 % within 3 m of its area, full again 22 m from it (the lounge music rises over the same distances)
+function mainDuck(px, pz){ let k = 1;
+  if (VSND.dj && VSND.djAt) k = Math.min(k, .12 + .88*smooth(11, 31, Math.hypot(px-VSND.djAt.x, pz-VSND.djAt.z)));
+  if (VSND.spa) k = Math.min(k, .12 + .88*smooth(SPA_NEAR, SPA_FAR, edgeDist(VSND.spa.area, px, pz)));
+  return k; }
+function venueSoundTick(){ if (!ac || !SND) return;
+  if (VSND.spa) VSND.spa.vol.gain.setTargetAtTime(spaNear(player.x, player.z, VSND.spa.area), ac.currentTime, .15);
+  const H = Object.values(inst).map(s => s.b.show).filter(Boolean)[0]; if (!H || VSND.cheered || !SBUF.cheer) return;
   if (elapsed >= PROOST_T - .25){ VSND.cheered = true; const when = ac.currentTime + Math.max(0, PROOST_T - elapsed);
     for (const [x, y, z, d, rate] of [[0, 7.5, 11, 0, 1.02], [-8, 1.6, 21, .08, .98], [9, 1.6, 21, .15, 1.0]]){ const w = H.root.localToWorld(new V3(x, y, z));
       const s = ac.createBufferSource(); s.buffer = SBUF.cheer; s.playbackRate.value = rate; const g = ac.createGain(); g.gain.value = dB(-27 - SFX.lufs.cheer);
@@ -2432,7 +2454,7 @@ if (PRACTICE){ const keep=new Set([sky,grass]);
     practiceTargets.push({x,z,post,ring,done:false}); } }
 
 /* ---------- player and controls ---------- */
-const player={x:0,z:47,yaw:0,pitch:0,fy:0,cy:1.65}; const EYE=1.65, SPEED=3.0, R=.35;
+const player={x:0,z:47,yaw:0,pitch:0,fy:0,cy:1.65}; const EYE=1.65, SPEED=3.6, R=.35;
 const keys=new Set(); let running=false, paused=false, done=false, dragMode=false, dragging=false, endedEarly=false;
 addEventListener('keydown',e=>{ if(!running) return; const k=e.key.toLowerCase(); keys.add(k);
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
@@ -2545,7 +2567,7 @@ function startAudio(){ try {
   setListener(ac, player.x, EYE, player.z, player.yaw); setMusicPlace(SND, player.x, player.z, player.yaw);
   playMusic(elapsed); venueSound();
 } catch(e){ ac=null; SND=null; } }
-const STEP_LEN=1.0;   // metres per step at walking speed (3 m/s -> 3 steps per second); steps follow the distance actually moved
+const STEP_LEN=1.1;   // metres per step at walking speed (3.6 m/s -> 3.3 steps per second); steps follow the distance actually moved
 function footstepMove(d,x,z){ if (!SND||!ac||ac.state!=='running') return; SND.stepAcc+=d; if (SND.stepAcc>=STEP_LEN){ SND.stepAcc-=STEP_LEN; footstep(SND, SBUF, surfaceAt(x,z), ac.currentTime+.01); } }
 function shutter(){ if (!ac||!SND||!noiseBuf) return; const t=ac.currentTime;
   for (const [dt,v] of [[0,.3],[.05,.22]]){ const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=noiseBuf; f.type='highpass'; f.frequency.value=5000;
@@ -2585,7 +2607,8 @@ function takePhoto(){ photos++; const f=$('flash'); f.style.transition='none'; f
 let built=null;
 async function setupWorld(){ const want=cfg.left+'|'+cfg.right; if (built===want) return; built=want;
   if ((cfg.left==='X_red'||cfg.right==='X_red') && !STILL) await preloadDJ();
-  if (/^Y_/.test(cfg.left)||/^Y_/.test(cfg.right)) if (!STILL) await preloadNature();
+  if ((cfg.left==='Y_orig'||cfg.right==='Y_orig') && !STILL) await preloadNature();
+  if ((cfg.left==='Y_red'||cfg.right==='Y_red') && !STILL) await preloadSpaMusic();
   for (const k of Object.keys(inst)){ removeVenue(inst[k].b); delete inst[k]; }
   for (const side of ['L','R']){ const cond=side==='L'?cfg.left:cfg.right; if (cond==='none' || !MODEL_OF[cond]) continue;
     const b=await buildVenue(cond,side);
@@ -2753,7 +2776,7 @@ if (STILL){ show('start',false); await setupWorld(); captureMirrors(); wasDroppe
   const b=document.createElement('button'); b.textContent='Save image'; b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:5'; document.body.appendChild(b);
   b.addEventListener('click',()=>{ if (useBloom&&composer) composer.render(); else renderer.render(scene,camera);
     const a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',.9); a.download=`still_${STILL_INST}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }); }
-window.__walk={cfg,inst,player,keys,floorAt,floorOK,collide,boxes,circles,THROWS,throwMat,VBODIES,VSND,audio:()=>({ac:!!ac, state:ac&&ac.state, nat:!!NAT_BUF, dj:!!DJ_BUF, sbuf:Object.keys(SBUF)}),setElapsed:v=>{elapsed=v;},get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
+window.__walk={cfg,inst,player,keys,floorAt,floorOK,collide,boxes,circles,THROWS,throwMat,VBODIES,VSND,mainDuck,edgeDist,audio:()=>({ac:!!ac, state:ac&&ac.state, nat:!!NAT_BUF, dj:!!DJ_BUF, spa:!!SPA_BUF, sbuf:Object.keys(SBUF)}),setElapsed:v=>{elapsed=v;},get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
 }
 </script>
 </body>
