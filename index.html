@@ -1600,12 +1600,12 @@ const VSFX = {
   HeinekenOld: [['bar', 0, 1.2, -1.5, -23, 4, 26], ['murmur_a', -6, 1.6, 6, -29, 6, 28], ['murmur_b', -8, 7.6, 7, -30, 6, 24]],
   // 13 Dec (7): both Spa versions 4 dB softer; their music (Spa new lounge, Spa old nature) is set up in spaMusic()
   SpaNew: [['murmur_b', 3, 1.6, 1, -38, 5, 20], ['bar', -4.4, 1.2, 3, -34, 3, 16]],
-  SpaOld: [['murmur_a', 0, 1.6, 1, -38, 5, 20], ['bar', 0, 1.2, -5.5, -34, 3, 16]] };
+  // 14 Dec (8): Spa old gets exactly Spa new's soundscape (same talk, bar sounds and lounge music, same levels and ranges), placed at its own centre and bar
+  SpaOld: [['murmur_b', 0, 1.6, 1, -38, 5, 20], ['bar', 0, 1.2, -5.5, -34, 3, 16]] };
 const decode = ab => new Promise((res, rej) => { const p = ac.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
 function linPanner(at, ref, max){ const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; setPos(p, at.x, at.y, at.z); return p; }
 async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.started = true;
   const venues = Object.values(inst).map(s => s.b);
-  try { if (!NAT_BUF && NAT_AB && venues.some(b => b.name === 'SpaOld')) NAT_BUF = await decode(NAT_AB); } catch(e){ NAT_BUF = null; }
   await spaMusic(venues);
   if (!ac) return;
   for (const b of venues){ (VSFX[b.name] || []).forEach(([file, x, y, z, lufs, ref, max], i) => {
@@ -1628,11 +1628,10 @@ const SPA_NEAR = -1.5, SPA_FAR = 4, SPA_LUFS = -32, SPA_DUCK_NEAR = -1, SPA_DUCK
 function edgeDist(a, px, pz){ const x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1), z0 = Math.min(a.z0, a.z1), z1 = Math.max(a.z0, a.z1);
   if (px >= x0 && px <= x1 && pz >= z0 && pz <= z1) return -Math.min(px - x0, x1 - px, pz - z0, z1 - pz);
   return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1)); }
-// 13 Dec (7): Spa old's nature sound gets the same treatment: same soft level, same ramp, same main stage dip.
+// 14 Dec (8): both Spa versions play the same lounge music, same soft level, same ramp, same main stage dip (the nature loop is no longer used).
 async function spaMusic(venues){ VSND.calm = [];
   for (const b of venues){ let buf = null, fileLufs = 0, pad = 0, len = 0;
-    if (b.name === 'SpaNew' && SPA_AB){ try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } buf = SPA_BUF; fileLufs = -20; pad = SPA_PAD; len = SPA_LOOP; }
-    else if (b.name === 'SpaOld'){ buf = NAT_BUF; fileLufs = -23.4; pad = SFX.pad; len = 30; }
+    if (/^Spa/.test(b.name) && SPA_AB){ try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } buf = SPA_BUF; fileLufs = -20; pad = SPA_PAD; len = SPA_LOOP; }
     if (!buf || !ac) continue;
     const at = b.g.localToWorld(new V3(0, 2.5, 0)), p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0; setPos(p, at.x, at.y, at.z);
     const vol = ac.createGain(), g = ac.createGain(); g.gain.value = dB(SPA_LUFS - fileLufs); vol.gain.value = spaNear(player.x, player.z, b.area);
@@ -2663,8 +2662,7 @@ function takePhoto(){ photos++; const f=$('flash'); f.style.transition='none'; f
 let built=null;
 async function setupWorld(){ const want=cfg.left+'|'+cfg.right; if (built===want) return; built=want;
   if ((cfg.left==='X_red'||cfg.right==='X_red') && !STILL) await preloadDJ();
-  if ((cfg.left==='Y_orig'||cfg.right==='Y_orig') && !STILL) await preloadNature();
-  if ((cfg.left==='Y_red'||cfg.right==='Y_red') && !STILL) await preloadSpaMusic();
+  if ((/^Y_/.test(cfg.left)||/^Y_/.test(cfg.right)) && !STILL) await preloadSpaMusic();
   for (const k of Object.keys(inst)){ removeVenue(inst[k].b); delete inst[k]; }
   for (const side of ['L','R']){ const cond=side==='L'?cfg.left:cfg.right; if (cond==='none' || !MODEL_OF[cond]) continue;
     const b=await buildVenue(cond,side);
