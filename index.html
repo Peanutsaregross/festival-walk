@@ -74,7 +74,7 @@ select,input{font:16px Archivo,sans-serif;min-height:40px;padding:6px 8px;border
     <div class="grid">
       <label>Left installation<select id="sLeft"></select></label>
       <label>Right installation<select id="sRight"></select></label>
-      <label>Duration<select id="sDur"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option></select></label>
+      <label>Duration<select id="sDur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240" selected>4 minutes</option></select></label>
       <label>Task<select id="sTask"><option value="free">Explore freely</option><option value="bar">Find the bar</option></select></label>
       <label>Brand on X<input id="sBX" value="BRAND X"></label>
       <label>Brand on Y<input id="sBY" value="BRAND Y"></label>
@@ -186,7 +186,7 @@ const PRACTICE = MODE==='practice', STILL = MODE==='still';
 const STILL_INST = Q.get('inst') || (HASH.startsWith('still-') ? HASH.slice(6) : 'X_orig'); // scripted test route, for checking the measurements
 const CONDS = {X_orig:'X original', X_red:'X redesign', Y_orig:'Y original', Y_red:'Y redesign', none:'Empty'};
 const QNAMES = ['high','medium','low'];   // stage 7: graphics levels a link or the research panel can ask for
-const cfg = {left:Q.get('left')||'X_orig', right:Q.get('right')||'Y_red', t:+Q.get('t')||120, task:Q.get('task')||'free',
+const cfg = {left:Q.get('left')||'X_orig', right:Q.get('right')||'Y_red', t:+Q.get('t')||240, task:Q.get('task')||'free',
   drop:+Q.get('drop')||30, bX:Q.get('brandX')||'BRAND X', bY:Q.get('brandY')||'BRAND Y', q:QNAMES.includes(Q.get('q'))?Q.get('q'):'auto'};
 const Q_FROM_LINK = QNAMES.includes(Q.get('q'));
 if (PRACTICE){ cfg.left=cfg.right='none'; cfg.t=+Q.get('t')||60; }
@@ -1287,7 +1287,12 @@ const meshesOf = (o) => { const r = []; if (o) o.traverse(c => { if (c.isMesh) r
 const SPA_SIGNS = ['SL_entry_hygiene_txt', 'SL_nest_headphones_txt', 'SL_hut_sign_l0', 'SL_hut_sign_l1', 'SL_quiet_sign_l0', 'SL_quiet_sign_l1', 'SL_share_sign_back_l0', 'SL_share_sign_back_l1'];
 const SPA_SIGN_TEXT_ONLY = ['SL_occ_txt', 'SL_occ_txt_en', 'SL_entry_hygiene_wipes'];
 function venueEdits(name, root){ const ED = {keep:new Set(), log:{}};
-  if (name === 'HeinekenNew'){ ED.eq = []; root.traverse(o => { if (/^HC_dj_eq_\d+$/.test(o.name)){ ED.eq.push(o); for (const m of meshesOf(o)) ED.keep.add(m); } }); return ED; }
+  if (name === 'HeinekenNew'){ ED.eq = []; root.traverse(o => { if (/^HC_dj_eq_\d+$/.test(o.name)){ ED.eq.push(o); for (const m of meshesOf(o)) ED.keep.add(m); } });
+    // 14 Dec (9): the hanging ivy in the two side gates (in the hedge at both ends) blocked the way through; removed there only
+    const GATES = [[24.3, 28.8, 19.5, 23.3], [-26.7, -22.1, 24.2, 27.8]], inGate = p => p.y > 1.0 && p.y < 3.2 && GATES.some(([x0, x1, z0, z1]) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1);
+    const ivy = []; root.traverse(o => { if (o.isMesh && !Array.isArray(o.material) && /^HC_ivy(back)?$/.test(o.material.name)) ivy.push(o); });
+    let n = 0; for (const o of ivy) n += dropTris(root, o, (A, B, C) => inGate(A) && inGate(B) && inGate(C));
+    ED.log.gateIvyTris = n; root.updateMatrixWorld(true); return ED; }
   if (name === 'HeinekenOld'){ const all = []; root.traverse(o => { if (o.isMesh) all.push(o); }); let n = 0;
     for (const o of all) n += dropTris(root, o, (A, B, C) => [A, B, C].every(p => p.x > 19.9 && p.x < 22.45 && p.z > 5.85 && p.z < 7.95 && p.y > 6.25 && p.y < 7.15));
     ED.log.stairTableTris = n; root.updateMatrixWorld(true); return ED; }
@@ -1445,7 +1450,7 @@ function updateVenuePeople(VP, t, proost){ if (!VP) return; const cx = camera.po
   if (Math.hypot(VP.centre.x-cx, VP.centre.z-cz) > 140) return;
   const lod = QL[qLevel].lod, l0 = lod[0]*lod[0]*1.6, l1 = lod[1]*lod[1]*1.6, beat = t*DJ_BPM/60;
   for (const p of VP.list){
-    let name = p.clips[Math.floor((t+p.off)/p.per) % p.clips.length];
+    const nc = p.clips.length; let name = p.clips[((Math.floor((t+p.off)/p.per) % nc) + nc) % nc];   // 14 Dec (9): also for t < 0 (speed check)
     if (proost >= 0 && !p.dj && p.pose === 's'){ name = proost < 3.5 ? 'handsup' : proost < 9 ? 'drink' : p.dancer ? 'jump' : name; }
     if (p.dj) name = proost >= 0 && proost < 4 ? 'handsup' : (Math.floor(beat/16) % 3 === 2 ? 'pump' : 'groove');
     if (name !== p.cur){ p.prev = p.cur || name; p.cur = name; p.tSw = t; } if (t < p.tSw) p.tSw = -1e9;
@@ -1596,12 +1601,12 @@ async function preloadNature(){ if (NAT_AB) return; try { const r = await fetch(
 // sounds of each installation (model coordinates before scaling): file, x, y, z, loudness (LUFS) at the reference distance, reference distance,
 // distance (m) at which it has faded out. Both Heineken versions use the same kinds of sound, and so do both Spa versions.
 const VSFX = {
-  HeinekenNew: [['bar', 0, 1.2, 5, -23, 4, 26], ['murmur_a', 0, 1.6, 22, -29, 6, 28], ['murmur_b', -8, 7.4, 9, -30, 6, 24]],
+  HeinekenNew: [['bar', 0, 1.2, 5, -23, 4, 26], ['murmur_a', 0, 1.6, 22, -33, 6, 28], ['murmur_b', -8, 7.4, 9, -38, 6, 24]],
   HeinekenOld: [['bar', 0, 1.2, -1.5, -23, 4, 26], ['murmur_a', -6, 1.6, 6, -29, 6, 28], ['murmur_b', -8, 7.6, 7, -30, 6, 24]],
   // 13 Dec (7): both Spa versions 4 dB softer; their music (Spa new lounge, Spa old nature) is set up in spaMusic()
   SpaNew: [['murmur_b', 3, 1.6, 1, -38, 5, 20], ['bar', -4.4, 1.2, 3, -34, 3, 16]],
   // 14 Dec (8): Spa old gets exactly Spa new's soundscape (same talk, bar sounds and lounge music, same levels and ranges), placed at its own centre and bar
-  SpaOld: [['murmur_b', 0, 1.6, 1, -38, 5, 20], ['bar', 0, 1.2, -5.5, -34, 3, 16]] };
+  SpaOld: [['murmur_b', 0, 1.6, 1, -44, 5, 20],   /* 14 Dec (9): talk 6 dB softer */ ['bar', 0, 1.2, -5.5, -34, 3, 16]] };
 const decode = ab => new Promise((res, rej) => { const p = ac.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
 function linPanner(at, ref, max){ const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; setPos(p, at.x, at.y, at.z); return p; }
 async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.started = true;
@@ -2744,7 +2749,7 @@ let last=performance.now(), fpsAvg=60, fpsN=0, fpsT=0, wasDropped=false, winN=0,
 const _bp=new THREE.Vector3(), _bd=new THREE.Vector3(), LAMPS=[]; for (const z of LAMP_Z) for (const x of [-3,3]) LAMPS.push(new THREE.Vector3(x,4.5,z));
 const LAMP_COL=new THREE.Color(1.0,.66,.36).multiplyScalar(34), HAZE_BASE=new THREE.Color(.010,.008,.022), _hc=new THREE.Color();
 const BEAM_COLS=[new THREE.Color(0xff3d8b),new THREE.Color(0x40c8ff),new THREE.Color(0xffffff),new THREE.Color(0xffc45c)];
-function frame(now){ requestAnimationFrame(frame); const rawDt=(now-last)/1000, dt=Math.min(.05,rawDt); last=now;
+function frame(now){ requestAnimationFrame(frame); const rawDt=Math.max(0,(now-last)/1000), dt=Math.min(.05,rawDt); last=now;
   const active=running&&!paused;
   if (active){ elapsed+=dt; if (AUTOTEST) autopilot();
     if (elapsed<6){ fpsT+=rawDt; fpsN++; if (elapsed>4 && fpsN>0) fpsAvg=fpsN/fpsT; }
