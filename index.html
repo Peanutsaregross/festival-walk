@@ -1598,8 +1598,9 @@ async function preloadNature(){ if (NAT_AB) return; try { const r = await fetch(
 const VSFX = {
   HeinekenNew: [['bar', 0, 1.2, 5, -23, 4, 26], ['murmur_a', 0, 1.6, 22, -29, 6, 28], ['murmur_b', -8, 7.4, 9, -30, 6, 24]],
   HeinekenOld: [['bar', 0, 1.2, -1.5, -23, 4, 26], ['murmur_a', -6, 1.6, 6, -29, 6, 28], ['murmur_b', -8, 7.6, 7, -30, 6, 24]],
-  SpaNew: [['murmur_b', 3, 1.6, 1, -34, 5, 20], ['bar', -4.4, 1.2, 3, -30, 3, 16]],     // plus the lounge music, see spaMusic()
-  SpaOld: [['nature', 0, 1.5, 0, -27, 6, 26], ['murmur_a', 0, 1.6, 1, -34, 5, 20], ['bar', 0, 1.2, -5.5, -30, 3, 16]] };
+  // 13 Dec (7): both Spa versions 4 dB softer; their music (Spa new lounge, Spa old nature) is set up in spaMusic()
+  SpaNew: [['murmur_b', 3, 1.6, 1, -38, 5, 20], ['bar', -4.4, 1.2, 3, -34, 3, 16]],
+  SpaOld: [['murmur_a', 0, 1.6, 1, -38, 5, 20], ['bar', 0, 1.2, -5.5, -34, 3, 16]] };
 const decode = ab => new Promise((res, rej) => { const p = ac.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
 function linPanner(at, ref, max){ const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1; setPos(p, at.x, at.y, at.z); return p; }
 async function venueSound(){ if (!ac || !SND || VSND.started) return; VSND.started = true;
@@ -1627,22 +1628,27 @@ const SPA_NEAR = -1.5, SPA_FAR = 4, SPA_LUFS = -32, SPA_DUCK_NEAR = -1, SPA_DUCK
 function edgeDist(a, px, pz){ const x0 = Math.min(a.x0, a.x1), x1 = Math.max(a.x0, a.x1), z0 = Math.min(a.z0, a.z1), z1 = Math.max(a.z0, a.z1);
   if (px >= x0 && px <= x1 && pz >= z0 && pz <= z1) return -Math.min(px - x0, x1 - px, pz - z0, z1 - pz);
   return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1)); }
-async function spaMusic(venues){ const b = venues.find(v => v.name === 'SpaNew'); if (!b || !SPA_AB) return;
-  try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } if (!SPA_BUF || !ac) return;
-  const at = b.g.localToWorld(new V3(0, 2.5, 0)), p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0; setPos(p, at.x, at.y, at.z);
-  const vol = ac.createGain(), g = ac.createGain(); g.gain.value = dB(SPA_LUFS - (-20)); vol.gain.value = spaNear(player.x, player.z, b.area);
-  vol.connect(g); g.connect(p); p.connect(SND.amb);
-  const s = ac.createBufferSource(); s.buffer = SPA_BUF; s.loop = true; s.loopStart = SPA_PAD; s.loopEnd = SPA_PAD + SPA_LOOP; s.connect(vol);
-  s.start(ac.currentTime + .05, SPA_PAD + ((elapsed + .05) % SPA_LOOP)); VSND.spa = {src:s, vol, area:b.area}; }
+// 13 Dec (7): Spa old's nature sound gets the same treatment: same soft level, same ramp, same main stage dip.
+async function spaMusic(venues){ VSND.calm = [];
+  for (const b of venues){ let buf = null, fileLufs = 0, pad = 0, len = 0;
+    if (b.name === 'SpaNew' && SPA_AB){ try { if (!SPA_BUF) SPA_BUF = await decode(SPA_AB); } catch(e){ SPA_BUF = null; } buf = SPA_BUF; fileLufs = -20; pad = SPA_PAD; len = SPA_LOOP; }
+    else if (b.name === 'SpaOld'){ buf = NAT_BUF; fileLufs = -23.4; pad = SFX.pad; len = 30; }
+    if (!buf || !ac) continue;
+    const at = b.g.localToWorld(new V3(0, 2.5, 0)), p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0; setPos(p, at.x, at.y, at.z);
+    const vol = ac.createGain(), g = ac.createGain(); g.gain.value = dB(SPA_LUFS - fileLufs); vol.gain.value = spaNear(player.x, player.z, b.area);
+    vol.connect(g); g.connect(p); p.connect(SND.amb);
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = pad; s.loopEnd = pad + len; s.connect(vol);
+    s.start(ac.currentTime + .05, pad + ((elapsed + .05) % len)); VSND.calm.push({name:b.name, src:s, vol, area:b.area}); }
+  VSND.spa = VSND.calm[0] || null; }
 function spaNear(px, pz, a){ return 1 - smooth(SPA_NEAR, SPA_FAR, edgeDist(a, px, pz)); }
 // the main stage music: full far from the DJ booth, down to 12 % within 11 m of it (the DJ music rises over the same distances);
-// near Spa new: down to 15 % from 1 m inside its area, full again 12 m outside it (so the soft lounge music is not drowned inside)
+// near either Spa: down to 15 % from 1 m inside its area, full again 12 m outside it (so the soft Spa music is not drowned inside)
 function mainDuck(px, pz){ let k = 1;
   if (VSND.dj && VSND.djAt) k = Math.min(k, .12 + .88*smooth(11, 31, Math.hypot(px-VSND.djAt.x, pz-VSND.djAt.z)));
-  if (VSND.spa) k = Math.min(k, .15 + .85*smooth(SPA_DUCK_NEAR, SPA_DUCK_FAR, edgeDist(VSND.spa.area, px, pz)));
+  for (const c of VSND.calm || []) k = Math.min(k, .15 + .85*smooth(SPA_DUCK_NEAR, SPA_DUCK_FAR, edgeDist(c.area, px, pz)));
   return k; }
 function venueSoundTick(){ if (!ac || !SND) return;
-  if (VSND.spa) VSND.spa.vol.gain.setTargetAtTime(spaNear(player.x, player.z, VSND.spa.area), ac.currentTime, .15);
+  for (const c of VSND.calm || []) c.vol.gain.setTargetAtTime(spaNear(player.x, player.z, c.area), ac.currentTime, .15);
   const H = Object.values(inst).map(s => s.b.show).filter(Boolean)[0]; if (!H || VSND.cheered || !SBUF.cheer) return;
   if (elapsed >= PROOST_T - .25){ VSND.cheered = true; const when = ac.currentTime + Math.max(0, PROOST_T - elapsed);
     for (const [x, y, z, d, rate] of [[0, 7.5, 11, 0, 1.02], [-8, 1.6, 21, .08, .98], [9, 1.6, 21, .15, 1.0]]){ const w = H.root.localToWorld(new V3(x, y, z));
@@ -1654,8 +1660,51 @@ function matPlop(at){ if (!ac || !SND || !noiseBuf) return; const t = ac.current
   g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t+.12); s.connect(f); f.connect(g); g.connect(p); s.start(t, .3, .14);
   const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(140, t+.08); og.gain.setValueAtTime(.25, t); og.gain.exponentialRampToValueAtTime(.001, t+.1); o.connect(og); og.connect(p); o.start(t); o.stop(t+.12); }
 function spaChime(at){ if (!ac || !SND) return; const t = ac.currentTime + .02, p = ac.createPanner(); p.panningModel = 'HRTF'; p.refDistance = 3; p.rolloffFactor = 1; setPos(p, at.x, 1.6, at.z); p.connect(SND.fx);
-  [[784, 0], [1175, .14], [1568, .3]].forEach(([f, d]) => { for (const [m, v] of [[1, .16], [2.76, .04]]){ const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f*m;
+  [[784, 0], [1175, .14], [1568, .3]].forEach(([f, d]) => { for (const [m, v] of [[1, .10], [2.76, .025]]){   /* 13 Dec (7): 4 dB softer */ const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f*m;
     g.gain.setValueAtTime(0, t+d); g.gain.linearRampToValueAtTime(v, t+d+.01); g.gain.exponentialRampToValueAtTime(.0005, t+d+1.6); o.connect(g); g.connect(p); o.start(t+d); o.stop(t+d+1.7); } }); }
+
+/* ---- "Looked at" (13 Dec, 7): the dot in the middle of the screen on the installation ----
+   Each installation's solid surfaces are stored once, when the walk is set up, in a grid of 0.15 m cells (the same for
+   everyone). The line of sight through the screen's centre is walked through that grid. Left out: the light beams in the
+   sky and from the houses (Heineken new), glow and additive light effects, hidden helper shapes, the visitors, and flat
+   ground plates lower than 0.12 m (looking at the ground in front of an installation is not looking at the installation). */
+const VOX = .15, VOX_H = 30, VOX_SKIP = .25;   // the first 25 cm in front of the eye are skipped
+function venueVox(b){ const a = b.area, root = b.g; root.updateMatrixWorld(true);
+  const x0 = Math.min(a.x0, a.x1) - 1, x1 = Math.max(a.x0, a.x1) + 1, z0 = Math.min(a.z0, a.z1) - 1, z1 = Math.max(a.z0, a.z1) + 1;
+  const nx = Math.ceil((x1 - x0) / VOX), ny = Math.ceil(VOX_H / VOX), nz = Math.ceil((z1 - z0) / VOX), cells = new Uint8Array((nx*ny*nz + 7) >> 3);   // one bit per cell
+  const P = [new V3(), new V3(), new V3()], q = new V3(), W = new THREE.Matrix4(), I = new THREE.Matrix4(); let tris = 0, top = 0;
+  const shown = o => { for (let p = o; p; p = p.parent){ if (p === root) return true; if (!p.visible) return false; } return true; };
+  const solid = M => M && M.visible !== false && !M.isShaderMaterial && M.blending !== THREE.AdditiveBlending && !/skybeam/i.test(M.name || '');
+  const mark = (x, y, z) => { const i = Math.floor((x - x0) / VOX), k = Math.floor(y / VOX), j = Math.floor((z - z0) / VOX);
+    if (i >= 0 && i < nx && k >= 0 && k < ny && j >= 0 && j < nz){ const n = (k*nz + j)*nx + i; cells[n >> 3] |= 1 << (n & 7); if (k > top) top = k; } };
+  root.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.userData.v11gone || !shown(o) || /skybeam/i.test(o.name)) return;
+    const pos = o.geometry.attributes.position; if (!pos) return; const idx = o.geometry.index, Ms = Array.isArray(o.material) ? o.material : null;
+    const groups = Ms && o.geometry.groups.length ? o.geometry.groups : [{start:0, count: idx ? idx.count : pos.count, materialIndex:0}];
+    const nInst = o.isInstancedMesh ? o.count : 1;
+    for (let n = 0; n < nInst; n++){ W.copy(o.matrixWorld); if (o.isInstancedMesh){ o.getMatrixAt(n, I); W.multiply(I); }
+      for (const gr of groups){ if (!solid(Ms ? Ms[gr.materialIndex] : o.material)) continue;
+        for (let t = gr.start; t + 2 < gr.start + gr.count; t += 3){
+          for (let v = 0; v < 3; v++) P[v].fromBufferAttribute(pos, idx ? idx.getX(t + v) : t + v).applyMatrix4(W);
+          if (Math.max(P[0].y, P[1].y, P[2].y) < .12) continue; tris++;
+          const L = Math.max(P[0].distanceTo(P[1]), P[1].distanceTo(P[2]), P[2].distanceTo(P[0])), m = Math.max(1, Math.ceil(L / (VOX*.6)));
+          for (let i = 0; i <= m; i++) for (let j = 0; i + j <= m; j++){ const u = i/m, w = j/m;
+            q.copy(P[0]).multiplyScalar(1 - u - w).addScaledVector(P[1], u).addScaledVector(P[2], w); mark(q.x, q.y, q.z); } } } } });
+  return {x0, z0, nx, ny, nz, cells, top: (top + 1)*VOX, tris}; }
+// distance along the line of sight to the first stored cell of the installation, or null (none within maxT)
+function voxRay(V, o, d, maxT){ if (!V) return null;
+  const lo = [V.x0, 0, V.z0], hi = [V.x0 + V.nx*VOX, V.top, V.z0 + V.nz*VOX], O = [o.x, o.y, o.z], D = [d.x, d.y, d.z]; let t0 = VOX_SKIP, t1 = maxT;
+  for (let a = 0; a < 3; a++){ if (Math.abs(D[a]) < 1e-9){ if (O[a] < lo[a] || O[a] > hi[a]) return null; continue; }
+    let ta = (lo[a] - O[a]) / D[a], tb = (hi[a] - O[a]) / D[a]; if (ta > tb){ const s = ta; ta = tb; tb = s; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return null; }
+  const N = [V.nx, V.ny, V.nz], org = [V.x0, 0, V.z0], c = [], st = [], tM = [], tD = []; const e = t0 + 1e-6;
+  for (let a = 0; a < 3; a++){ c[a] = Math.min(N[a] - 1, Math.max(0, Math.floor((O[a] + D[a]*e - org[a]) / VOX)));
+    if (D[a] > 0){ st[a] = 1; tM[a] = (org[a] + (c[a] + 1)*VOX - O[a]) / D[a]; tD[a] = VOX / D[a]; }
+    else if (D[a] < 0){ st[a] = -1; tM[a] = (org[a] + c[a]*VOX - O[a]) / D[a]; tD[a] = -VOX / D[a]; }
+    else { st[a] = 0; tM[a] = Infinity; tD[a] = Infinity; } }
+  let t = t0;
+  while (t <= t1){ const n = (c[1]*V.nz + c[2])*V.nx + c[0]; if (V.cells[n >> 3] & (1 << (n & 7))) return t;
+    const a = tM[0] < tM[1] ? (tM[0] < tM[2] ? 0 : 2) : (tM[1] < tM[2] ? 1 : 2); t = tM[a]; c[a] += st[a]; tM[a] += tD[a];
+    if (c[a] < 0 || c[a] >= N[a]) return null; }
+  return null; }
 
 /* ---- per venue: everything above, wired into buildVenue ---- */
 function venueExtras(name, root, side, area, grid){ const X = {};
@@ -2593,14 +2642,19 @@ function schedule(){ if(!ac) return; while(nextBeat<ac.currentTime+.12){ const t
 let elapsed=0, measureAcc=0, pathAcc=0, walked=0, pauses=0, photos=0, taskFound=false, tTask=null; const path=[];
 const inst={}; const frustum=new THREE.Frustum(), pv=new THREE.Matrix4(), ray=new THREE.Raycaster();
 const tmpV=new THREE.Vector3(), dirV=new THREE.Vector3();
-const STEP=.1, NEAR=3, CENTRAL=12*Math.PI/180;
+const STEP=.1, NEAR=3, CENTRAL=12*Math.PI/180, LOOK_MAX=60;
 function measure(){ camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
   camera.getWorldDirection(dirV);
+  // the dot: the nearest installation on the line through the middle of the screen, if nothing solid stands in front of it
+  let on=null, tOn=Infinity; for (const s of Object.values(inst)){ const t=voxRay(s.vox,camera.position,dirV,LOOK_MAX); if (t!=null && t<tOn){ tOn=t; on=s; } }
+  if (on){ ray.set(camera.position,dirV); ray.far=tOn; if (ray.intersectObjects(on.blockers,false).length) on=null; }
+  for (const s of Object.values(inst)){ s.dotOn=(s===on); if (s.dotOn){ s.view+=STEP; if(s.firstSeen==null) s.firstSeen=elapsed; } }
+  // centre-of-view time and photos: the middle of the front at 2.2 m, as before
   for (const s of Object.values(inst)){ tmpV.set(s.pos.x,2.2,s.pos.z); const d=camera.position.distanceTo(tmpV);
     let vis=false; if (d<45 && frustum.containsPoint(tmpV)){ ray.set(camera.position,tmpV.clone().sub(camera.position).normalize()); ray.far=d-2.2;
       vis=!ray.intersectObjects(s.blockers,false).length && !Object.values(inst).some(o=>o!==s && venueBlocksLine(o.b,camera.position.x,camera.position.z,tmpV.x,tmpV.z)); }
     s.visibleNow=vis && d<=25;
-    if (vis){ s.view+=STEP; if(s.firstSeen==null) s.firstSeen=elapsed; if (dirV.angleTo(tmpV.clone().sub(camera.position))<CENTRAL) s.central+=STEP; } } }
+    if (vis && dirV.angleTo(tmpV.clone().sub(camera.position))<CENTRAL) s.central+=STEP; } }
 function takePhoto(){ photos++; const f=$('flash'); f.style.transition='none'; f.style.opacity=.85; requestAnimationFrame(()=>{ f.style.transition='opacity .35s'; f.style.opacity=0; });
   shutter();
   for (const s of Object.values(inst)) if (s.visibleNow) s.photos++; }
@@ -2614,7 +2668,7 @@ async function setupWorld(){ const want=cfg.left+'|'+cfg.right; if (built===want
   for (const k of Object.keys(inst)){ removeVenue(inst[k].b); delete inst[k]; }
   for (const side of ['L','R']){ const cond=side==='L'?cfg.left:cfg.right; if (cond==='none' || !MODEL_OF[cond]) continue;
     const b=await buildVenue(cond,side);
-    inst[side]={cond,pos:b.front,b,own:[],minDist:Infinity,tApproach:null,near:0,view:0,central:0,firstSeen:null,photos:0,visibleNow:false}; }
+    inst[side]={cond,pos:b.front,b,own:[],minDist:Infinity,tApproach:null,near:0,view:0,central:0,firstSeen:null,photos:0,visibleNow:false,dotOn:false,vox:venueVox(b)}; }
   for (const s of Object.values(inst)) s.blockers=occluders.filter(o=>!s.own.includes(o)); }
 // practice: the two heaviest venues stand in the field only during the speed check
 let BENCH_VEN=[];
@@ -2661,7 +2715,7 @@ function finish(){ if (done) return; done=true; running=false; clearInterval(sch
   try { if (parent!==window) parent.postMessage(out,'*'); } catch(e){}
   if (!EMBED) renderResults(out); show('end',true); }
 function renderResults(o){ const rows=[['Approached (within 3 m)','approached',v=>v?'Yes':'No'],['Closest distance (m)','min_dist'],['Time until approach (s)','t_approach'],
-    ['Time near it (s)','near_sec'],['Time in view (s)','view_sec'],['Time in centre of view (s)','central_sec'],['First seen after (s)','t_first_seen'],['Photos with it','photos']];
+    ['Time near it (s)','near_sec'],['Time looked at (dot on it) (s)','view_sec'],['Time in centre of view (s)','central_sec'],['First looked at after (s)','t_first_seen'],['Photos with it','photos']];
   const sides=Object.keys(inst);
   const head='<tr><th>Measure</th>'+sides.map(s=>`<th>${s==='L'?'Left':'Right'}: ${CONDS[o[s+'_cond']]}</th>`).join('')+'</tr>';
   const body=rows.map(([l,k,f])=>'<tr><td>'+l+'</td>'+sides.map(s=>{ const v=o[s+'_'+k]; return `<td class="n">${f?f(v):(v===''?'–':v)}</td>`; }).join('')+'</tr>').join('');
@@ -2778,7 +2832,7 @@ if (STILL){ show('start',false); await setupWorld(); captureMirrors(); wasDroppe
   const b=document.createElement('button'); b.textContent='Save image'; b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:5'; document.body.appendChild(b);
   b.addEventListener('click',()=>{ if (useBloom&&composer) composer.render(); else renderer.render(scene,camera);
     const a=document.createElement('a'); a.href=canvas.toDataURL('image/jpeg',.9); a.download=`still_${STILL_INST}.jpg`; document.body.appendChild(a); a.click(); a.remove(); }); }
-window.__walk={cfg,inst,player,keys,floorAt,floorOK,collide,boxes,circles,THROWS,throwMat,VBODIES,VSND,mainDuck,edgeDist,audio:()=>({ac:!!ac, state:ac&&ac.state, nat:!!NAT_BUF, dj:!!DJ_BUF, spa:!!SPA_BUF, sbuf:Object.keys(SBUF)}),setElapsed:v=>{elapsed=v;},get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
+window.__walk={cfg,inst,player,keys,floorAt,floorOK,collide,boxes,circles,THROWS,throwMat,VBODIES,VSND,mainDuck,edgeDist,voxRay,rectDist,measure,camera,ray,venueVox,audio:()=>({ac:!!ac, state:ac&&ac.state, nat:!!NAT_BUF, dj:!!DJ_BUF, spa:!!SPA_BUF, sbuf:Object.keys(SBUF)}),setElapsed:v=>{elapsed=v;},get elapsed(){return elapsed},merge:MERGE_INFO,get bench(){return BENCH.result},get qLevel(){return qLevel}};
 }
 </script>
 </body>
